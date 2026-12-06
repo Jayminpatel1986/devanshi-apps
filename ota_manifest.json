@@ -1,11 +1,11 @@
 {
-    "version_id": "06/12/2026.001",
-    "updated_at": "06-12-2026 10:15 AM",
+    "version_id": "06/12/2026.002",
+    "updated_at": "06-12-2026 12:55 PM",
     "updated_by": "જયમીનભાઈ પટેલ (9725721215)",
     "target_mode": "ALL",
     "target_shops": "ALL",
     "silent_mode": true,
-    "update_note": "Devanshi Mansvi Master Modular ERP 06/12/2026.001 - Complete 25-Part Architecture, 45 Business Rules, 14 Exact Equations, Neon Multi-DB Vault Sync, CORS & Clean SaaS Workflow",
-    "version": "06/12/2026.001",
+    "update_note": "Devanshi Mansvi Master Modular ERP 06/12/2026.002 - 4-Galla Daily Cash Desk, Auto-Ledgers, APX Matching, F1-F15 Dashboard & Super Admin Permissions",
+    "version": "06/12/2026.002",
     "release_date": "2026-12-06"
 }

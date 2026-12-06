@@ -562,14 +562,21 @@ async function handleWhatsAppDirectAction(act, shopId) {
                     કોઈ સેકન્ડના (જૂના બાયબેક) ફોનનો વેપારી હોય, માત્ર રિચાર્જ+એસેસરીઝ વાળો હોય કે પાર્ટનર/ગિફ્ટ વાળો હોય — તેને જેટલા ઓપ્શન આપવા હોય તેટલા જ અહીંથી ટીક કરીને સેટ કરો:
                 </div>
                 <form action="/master-update-shop-credentials" method="post" id="granular_feature_form">
-                    <div style="display:grid; grid-template-columns:1fr 0.8fr 0.9fr 1fr auto; gap:6px; margin-bottom:8px;">
+                    <div style="display:grid; grid-template-columns:1.1fr auto 0.9fr 0.9fr 0.9fr 0.9fr auto; gap:6px; margin-bottom:8px; align-items:center;">
                         <input type="text" name="shop_id" id="gf_shop_id" placeholder="Shop ID (દા.ત. DEMO-001 અથવા ALL)" required style="padding:6px 8px; border:2px solid #16a34a; border-radius:4px; font-weight:900;">
-                        <input type="text" name="new_shop_pass" placeholder="નવો માલિક પાસવર્ડ (મરજિયાત)" style="padding:6px 8px; border:1px solid #64748b; border-radius:4px;">
+                        <button type="button" onclick="loadShopPermissionsToGranularForm()" style="background:#0284c7; color:white; border:none; padding:6px 10px; border-radius:4px; font-weight:bold; cursor:pointer; font-size:11px;">🔄 લોડ</button>
+                        <select name="store_mode" id="gf_store_mode" style="padding:6px; border:1.5px solid #475569; border-radius:4px; font-weight:bold;">
+                            <option value="">મોડ (જેમ છે તેમ)</option>
+                            <option value="FRANCHISE_HO">🏢 ફ્રેન્ચાઇઝી સ્ટોર (APX)</option>
+                            <option value="RETAIL_STANDALONE">🏬 રીટેલ સ્ટોર</option>
+                        </select>
+                        <input type="text" name="new_shop_pass" placeholder="નવો પાસવર્ડ (મરજિયાત)" style="padding:6px 8px; border:1px solid #64748b; border-radius:4px;">
                         <select name="default_home_tab" id="gf_def_home" style="padding:6px; border:1.5px solid #0284c7; border-radius:4px; font-weight:bold; color:#0f2043;">
+                            <option value="CASH_DESK">📒 ઓપનિંગ: દૈનિક કેશ વર્કસ્પેસ (Franchise)</option>
                             <option value="F2">🏠 ઓપનિંગ: F2 (વેચાણ બિલ)</option>
                             <option value="F5">🏠 ઓપનિંગ: F5 (જૂના બાયબેક ફોન)</option>
                             <option value="F1">🏠 ઓપનિંગ: F1 (ખરીદી ડેસ્ક)</option>
-                            <option value="F3">🏠 ઓપનિંગ: F3 (ખાતાવહી/રિચાર્જ/વકરો)</option>
+                            <option value="F3">🏠 ઓપનિંગ: F3 (ફાઇનાન્સ / લેજર)</option>
                             <option value="BUYBACK_STOCK">🏠 ઓપનિંગ: શીટ ૫ (બાયબેક સ્ટોક)</option>
                             <option value="CUSTOMER_DUE">🏠 ઓપનિંગ: શીટ ૬ (ગ્રાહક બાકી ખાતા)</option>
                         </select>
@@ -586,6 +593,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
 
                     <!-- 1-Click Quick Business Templates -->
                     <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+                        <button type="button" onclick="applyGranularPreset('FRANCHISE_CASH_DESK')" style="background:#0f766e; color:#fef08a; border:1.5px solid #fde047; padding:4px 10px; border-radius:4px; font-size:10.5px; font-weight:900; cursor:pointer;" title="ફ્રેન્ચાઇઝી સ્ટોર માટે: ખરીદી-વેચાણ બંધ + સીધી દૈનિક કેશ વર્કસ્પેસ & ઓટો-લેજર ચાલુ">🏢 ૦. ફ્રેન્ચાઇઝી મોડ (કેશ શીટ ચાલુ | ખરીદી-વેચાણ બંધ)</button>
                         <button type="button" onclick="applyGranularPreset('BUYBACK_ONLY')" style="background:#991b1b; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10.5px; font-weight:800; cursor:pointer;" title="માત્ર જૂના બાયબેક ખરીદી, રિપેરિંગ, બાયબેક વેચાણ, બાકી ખાતા અને ગલ્લો ૪">📱 ૧. માત્ર જૂના બાયબેક ફોનનો વેપારી</button>
                         <button type="button" onclick="applyGranularPreset('RECHARGE_ACC_DUE')" style="background:#6b21a8; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10.5px; font-weight:800; cursor:pointer;" title="માત્ર રિચાર્જ, એસેસરીઝ અને ગ્રાહક બાકી ખાતા">🔌 ૨. માત્ર રિચાર્જ + એસેસરીઝ + બાકી ખાતા</button>
                         <button type="button" onclick="applyGranularPreset('RECH_ACC_BB_PARTNER')" style="background:#0369a1; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10.5px; font-weight:800; cursor:pointer;" title="રિચાર્જ + એસેસરીઝ + બાયબેક + બાકી + પાર્ટનર મૂડી/ગિફ્ટ">🤝 ૩. રિચાર્જ + એસેસરીઝ + બાયબેક + પાર્ટનર/ગિફ્ટ</button>
@@ -593,14 +601,34 @@ async function handleWhatsAppDirectAction(act, shopId) {
                         <button type="button" onclick="applyGranularPreset('FULL_MASTER')" style="background:#15803d; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:10.5px; font-weight:800; cursor:pointer;">👑 ૫. ફુલ માસ્ટર (બધું જ ચાલુ)</button>
                     </div>
 
-                    <input type="hidden" name="active_counters" id="gf_active_counters" value="F1,F2,F3,F4,F5,F6,F7,F8">
-                    <input type="hidden" name="active_sheets" id="gf_active_sheets" value="SMART_TERMINAL,LIVE_STOCK_VIEW,UNIVERSAL_SEARCH,APX_SALES_RAW,BUYBACK_STOCK,CUSTOMER_DUE,SUPPLIER_PURCHASE,ACCESSORIES_LEDGER,RECHARGE_LAPU_VIEW,DAILY_SUMMARY,GALLA_AUDIT_HISTORY,SALESMAN_360_MATRIX,STAFF_ATTENDANCE_SHEET,BARCODE_AUDIT,OLD_STOCK_CLEARANCE,GST_SUMMARY_SHEET,SMART_DESK_GROWTH,GUJARATI_CONFIG">
+                    <input type="hidden" name="active_counters" id="gf_active_counters" value="CASH_DESK,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,F13,F14,F15">
+                    <input type="hidden" name="active_sheets" id="gf_active_sheets" value="CASH_DESK,OUTSTANDING_BOOK,CARD_CASHBACK_LEDGER,PROMOTER_INCENTIVE,SMART_TERMINAL,LIVE_STOCK_VIEW,UNIVERSAL_SEARCH,APX_SALES_RAW,BUYBACK_STOCK,CUSTOMER_DUE,SUPPLIER_PURCHASE,ACCESSORIES_LEDGER,RECHARGE_LAPU_VIEW,DAILY_SUMMARY,GALLA_AUDIT_HISTORY,SALESMAN_360_MATRIX,STAFF_ATTENDANCE_SHEET,BARCODE_AUDIT,OLD_STOCK_CLEARANCE,GST_SUMMARY_SHEET,SMART_DESK_GROWTH,GUJARATI_CONFIG">
                     <input type="hidden" name="active_gallas" id="gf_active_gallas" value="BANK_CASH,ACC_DCASH,RECHARGE,EXTRA_CASH">
                     <input type="hidden" name="active_subparts" id="gf_active_subparts" value="F1_1,F1_2,F1_3,F1_5,F2_1,F2_2,F2_3,F3_1,F3_1_CUST_DUE,F3_1_ACC,F3_1_RECH,F3_2,F3_3,F3_4,F3_5,F3_6,F4_1,F4_2,F5_1,F5_2,F5_3,F5_4,F6_1,F7_1,F7_2,F7_3,F8_1,F8_2,F8_3">
 
                     <!-- Collapsible Granular Checkbox Matrix -->
                     <div id="granular_customizer_drawer" style="display:none; background:white; border:2px solid #0284c7; border-radius:6px; padding:10px; margin-top:6px; font-size:11px; color:#0f172a;">
-                        <div style="font-weight:900; color:#0369a1; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 ભાગ (ક): કાઉન્ટરના છૂટક પેટા-ઓપ્શન (Sub-Options — જે ટીક કરશો તે જ દુકાનદારને દેખાશે):</div>
+                        <div style="font-weight:900; color:#0f766e; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 મુખ્ય મોડ & F1 થી F15 કાઉન્ટર પરમિશન (જે ટીક કરશો તે જ દુકાનદારને દેખાશે):</div>
+                        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-bottom:8px;">
+                            <label style="background:#ccfbf1; padding:3px 5px; border-radius:4px;"><input type="checkbox" class="gf-cnt-chk" value="CASH_DESK" checked onchange="syncGranularHiddenInputs()"> 📒 <b>દૈનિક કેશ વર્કસ્પેસ</b></label>
+                            <label style="background:#fee2e2; padding:3px 5px; border-radius:4px;"><input type="checkbox" class="gf-cnt-chk" value="F1" checked onchange="syncGranularHiddenInputs()"> <b>F1: ખરીદી ડેસ્ક</b></label>
+                            <label style="background:#fee2e2; padding:3px 5px; border-radius:4px;"><input type="checkbox" class="gf-cnt-chk" value="F2" checked onchange="syncGranularHiddenInputs()"> <b>F2: રોકડ વેચાણ બિલ</b></label>
+                            <label style="background:#fee2e2; padding:3px 5px; border-radius:4px;"><input type="checkbox" class="gf-cnt-chk" value="F3" checked onchange="syncGranularHiddenInputs()"> <b>F3: ફાઇનાન્સ વેચાણ / DO</b></label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F4" checked onchange="syncGranularHiddenInputs()"> <b>F4:</b> ગ્રાહક ઉધાર નોંધ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F5" checked onchange="syncGranularHiddenInputs()"> <b>F5:</b> ઉધાર વસૂલાત</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F6" checked onchange="syncGranularHiddenInputs()"> <b>F6:</b> એક્સચેન્જ ફોન</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F7" checked onchange="syncGranularHiddenInputs()"> <b>F7:</b> બાયબેક વૉલ્ટ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F8" checked onchange="syncGranularHiddenInputs()"> <b>F8:</b> પાર્ટનર & સ્ટાફ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F9" checked onchange="syncGranularHiddenInputs()"> <b>F9:</b> દૈનિક દુકાન ખર્ચ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F10" checked onchange="syncGranularHiddenInputs()"> <b>F10:</b> વેપારી પેમેન્ટ આઉટ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F11" checked onchange="syncGranularHiddenInputs()"> <b>F11:</b> બેંક ડિપોઝીટ/ઉપાડ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F12" checked onchange="syncGranularHiddenInputs()"> <b>F12:</b> ૪-ગલ્લા કેશ ટ્રાન્સફર</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F13" checked onchange="syncGranularHiddenInputs()"> <b>F13:</b> એક્સેસરીઝ કેશ</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F14" checked onchange="syncGranularHiddenInputs()"> <b>F14:</b> રિચાર્જ & LAPU</label>
+                            <label><input type="checkbox" class="gf-cnt-chk" value="F15" checked onchange="syncGranularHiddenInputs()"> <b>F15:</b> ૪-ગલ્લા EOD ઓડિટ</label>
+                        </div>
+
+                        <div style="font-weight:900; color:#0369a1; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 ભાગ (ક): કાઉન્ટરના છૂટક પેટા-ઓપ્શન (Sub-Options):</div>
                         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-bottom:8px;">
                             <label><input type="checkbox" class="gf-sub-chk" value="F1_1" data-parent="F1" checked onchange="syncGranularHiddenInputs()"> <b>F1(1):</b> નવો મોબાઈલ ખરીદી (IMEI)</label>
                             <label><input type="checkbox" class="gf-sub-chk" value="F1_2" data-parent="F1" checked onchange="syncGranularHiddenInputs()"> <b>F1(2):</b> TV/AC/લેપટોપ ખરીદી</label>
@@ -628,8 +656,12 @@ async function handleWhatsAppDirectAction(act, shopId) {
                             <label><input type="checkbox" class="gf-sub-chk" value="F8_1" data-parent="F8" checked onchange="syncGranularHiddenInputs()"> <b>F8:</b> ૪-ગલ્લા રોકડ ઓડિટ</label>
                         </div>
 
-                        <div style="font-weight:900; color:#15803d; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 ભાગ (ખ): ૧૮ શીટ્સ (Sheets) પસંદગી:</div>
+                        <div style="font-weight:900; color:#15803d; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 ભાગ (ખ): બિઝનેસ & ઓટો-લેજર શીટ્સ પસંદગી:</div>
                         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-bottom:8px;">
+                            <label style="background:#ccfbf1;"><input type="checkbox" class="gf-sht-chk" value="CASH_DESK" checked onchange="syncGranularHiddenInputs()"> 📒 દૈનિક કેશ વર્કસ્પેસ</label>
+                            <label style="background:#ccfbf1;"><input type="checkbox" class="gf-sht-chk" value="OUTSTANDING_BOOK" checked onchange="syncGranularHiddenInputs()"> 📋 બાકી & સેટલમેન્ટ બુક</label>
+                            <label style="background:#ccfbf1;"><input type="checkbox" class="gf-sht-chk" value="CARD_CASHBACK_LEDGER" checked onchange="syncGranularHiddenInputs()"> 💳 કાર્ડ સ્વાઇપ & કેશબેક</label>
+                            <label style="background:#ccfbf1;"><input type="checkbox" class="gf-sht-chk" value="PROMOTER_INCENTIVE" checked onchange="syncGranularHiddenInputs()"> 🏆 પ્રમોટર ઇન્સેન્ટિવ</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="SMART_TERMINAL" checked onchange="syncGranularHiddenInputs()"> ૧. સ્માર્ટ કાઉન્ટર</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="LIVE_STOCK_VIEW" checked onchange="syncGranularHiddenInputs()"> ૨. લાઈવ મોબાઈલ સ્ટોક</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="UNIVERSAL_SEARCH" checked onchange="syncGranularHiddenInputs()"> ૩. 360° યુનિવર્સલ સર્ચ</label>
@@ -637,7 +669,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
                             <label style="background:#fef9c3;"><input type="checkbox" class="gf-sht-chk" value="BUYBACK_STOCK" checked onchange="syncGranularHiddenInputs()"> ૫. જૂના ફોન (બાયબેક) સ્ટોક</label>
                             <label style="background:#dcfce7;"><input type="checkbox" class="gf-sht-chk" value="CUSTOMER_DUE" checked onchange="syncGranularHiddenInputs()"> ૬. ગ્રાહક બાકી ઉધાર ખાતાવહી</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="SUPPLIER_PURCHASE" checked onchange="syncGranularHiddenInputs()"> ૭. વેપારી ખરીદી ખાતાવહી</label>
-                            <label><input type="checkbox" class="gf-sht-chk" value="ACCESSORIES_LEDGER" checked onchange="syncGranularHiddenInputs()"> ૮. એસેસરીઝ સ્ટોક & D-Cash</label>
+                            <label><input type="checkbox" class="gf-sht-chk" value="ACCESSORIES_LEDGER" checked onchange="syncGranularHiddenInputs()"> ૮. એસેસરીઝ કેશ & સપ્લાયર</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="RECHARGE_LAPU_VIEW" checked onchange="syncGranularHiddenInputs()"> ૯. રિચાર્જ & LAPU બેલેન્સ</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="DAILY_SUMMARY" checked onchange="syncGranularHiddenInputs()"> ૧૦. દૈનિક રોજમેળ & નફો (P&L)</label>
                             <label><input type="checkbox" class="gf-sht-chk" value="GALLA_AUDIT_HISTORY" checked onchange="syncGranularHiddenInputs()"> ૧૧. ૪-ગલ્લા કેશ ઓડિટ લોગ</label>
@@ -650,12 +682,12 @@ async function handleWhatsAppDirectAction(act, shopId) {
                             <label><input type="checkbox" class="gf-sht-chk" value="GUJARATI_CONFIG" checked onchange="syncGranularHiddenInputs()"> ૧૮. માસ્ટર સેટિંગ & લેજર</label>
                         </div>
 
-                        <div style="font-weight:900; color:#b45309; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 ભાગ (ગ): ૪ ગલ્લા (Gallas) પસંદગી:</div>
+                        <div style="font-weight:900; color:#b45309; margin-bottom:4px; border-bottom:1px solid #cbd5e1; padding-bottom:3px;">🔹 ભાગ (ગ): ૪ સત્તાવાર ગલ્લા (Gallas) પસંદગી:</div>
                         <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px;">
-                            <label><input type="checkbox" class="gf-gal-chk" value="BANK_CASH" checked onchange="syncGranularHiddenInputs()"> ગલ્લો ૧ (બેંક કેશ)</label>
-                            <label><input type="checkbox" class="gf-gal-chk" value="ACC_DCASH" checked onchange="syncGranularHiddenInputs()"> ગલ્લો ૨ (એસેસરીઝ)</label>
-                            <label><input type="checkbox" class="gf-gal-chk" value="RECHARGE" checked onchange="syncGranularHiddenInputs()"> ગલ્લો ૩ (રિચાર્જ)</label>
-                            <label><input type="checkbox" class="gf-gal-chk" value="EXTRA_CASH" checked onchange="syncGranularHiddenInputs()"> ગલ્લો ૪ (એક્સ્ટ્રા/તિજોરી)</label>
+                            <label><input type="checkbox" class="gf-gal-chk" value="BANK_CASH" checked onchange="syncGranularHiddenInputs()"> ૧. બેંક કેશ ગલ્લો</label>
+                            <label><input type="checkbox" class="gf-gal-chk" value="ACC_DCASH" checked onchange="syncGranularHiddenInputs()"> ૨. એક્સેસરીઝ કેશ</label>
+                            <label><input type="checkbox" class="gf-gal-chk" value="RECHARGE" checked onchange="syncGranularHiddenInputs()"> ૩. રિચાર્જ કેશ</label>
+                            <label><input type="checkbox" class="gf-gal-chk" value="EXTRA_CASH" checked onchange="syncGranularHiddenInputs()"> ૪. પ્રોફિટ & રિઝર્વ ગલ્લો</label>
                         </div>
                     </div>
                 </form>
@@ -1300,22 +1332,25 @@ async function handleWhatsAppDirectAction(act, shopId) {
         function syncGranularHiddenInputs() {
             var subs = [];
             var cntSet = {};
+            document.querySelectorAll('.gf-cnt-chk').forEach(function(chk) {
+                if (chk.checked) cntSet[chk.value] = true;
+            });
             document.querySelectorAll('.gf-sub-chk').forEach(function(chk) {
                 if (chk.checked) {
                     subs.push(chk.value);
-                    var p = chk.getAttribute('data-parent');
-                    if (p) cntSet[p] = true;
                     if (chk.value.indexOf('F3_1_') === 0 && subs.indexOf('F3_1') === -1) {
                         subs.push('F3_1');
                     }
                 }
             });
-            var orderedCnts = ['F1','F2','F3','F4','F5','F6','F7','F8'].filter(function(c) { return !!cntSet[c]; });
-            if (orderedCnts.length === 0) orderedCnts = ['F1'];
-            var shts = ['SMART_TERMINAL'];
+            var allCntOrder = ['CASH_DESK','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','F13','F14','F15'];
+            var orderedCnts = allCntOrder.filter(function(c) { return !!cntSet[c]; });
+            if (orderedCnts.length === 0) orderedCnts = ['CASH_DESK'];
+            var shts = [];
             document.querySelectorAll('.gf-sht-chk').forEach(function(chk) {
                 if (chk.checked && shts.indexOf(chk.value) === -1) shts.push(chk.value);
             });
+            if (shts.length === 0) shts = ['CASH_DESK'];
             var gals = [];
             document.querySelectorAll('.gf-gal-chk').forEach(function(chk) {
                 if (chk.checked) gals.push(chk.value);
@@ -1327,40 +1362,104 @@ async function handleWhatsAppDirectAction(act, shopId) {
             document.getElementById('gf_active_subparts').value = subs.join(',');
         }
 
+        async function loadShopPermissionsToGranularForm(targetSid) {
+            var sid = (targetSid || (document.getElementById('gf_shop_id') || {}).value || '').trim().toUpperCase();
+            if (!sid || sid === 'ALL') { alert('કૃપા કરીને કોઈ એક ચોક્કસ Shop ID નાખો (દા.ત. DEMO-001)'); return; }
+            try {
+                var r = await fetch((window.ADMIN_API_BASE || '') + '/api/super-admin/shop-permissions?shop_id=' + encodeURIComponent(sid));
+                var d = await r.json();
+                if (!d || !d.ok) { alert('⚠️ સ્ટોર મળ્યો નથી: ' + sid); return; }
+                var drawer = document.getElementById('granular_customizer_drawer');
+                if (drawer) drawer.style.display = 'block';
+                var cs = d.custom_settings || {};
+                var cList = cs.sel_counters || (d.active_counters ? d.active_counters.split(',') : []);
+                var sList = cs.sel_sheets || (d.active_sheets ? d.active_sheets.split(',') : []);
+                var gList = cs.sel_gallas || (d.active_gallas ? d.active_gallas.split(',') : []);
+                var subList = cs.sel_subparts || [];
+                document.querySelectorAll('.gf-cnt-chk').forEach(function(chk) {
+                    chk.checked = (cList.length === 0 || cList.indexOf(chk.value) !== -1);
+                });
+                document.querySelectorAll('.gf-sht-chk').forEach(function(chk) {
+                    chk.checked = (sList.length === 0 || sList.indexOf(chk.value) !== -1);
+                });
+                document.querySelectorAll('.gf-gal-chk').forEach(function(chk) {
+                    chk.checked = (gList.length === 0 || gList.indexOf(chk.value) !== -1);
+                });
+                if (subList.length > 0) {
+                    document.querySelectorAll('.gf-sub-chk').forEach(function(chk) {
+                        chk.checked = (subList.indexOf(chk.value) !== -1);
+                    });
+                }
+                if (document.getElementById('gf_store_mode') && d.store_mode) document.getElementById('gf_store_mode').value = d.store_mode;
+                if (document.getElementById('gf_def_home') && cs.default_home_tab) document.getElementById('gf_def_home').value = cs.default_home_tab;
+                if (document.getElementById('gf_def_print_layout') && cs.default_print_layout) document.getElementById('gf_def_print_layout').value = cs.default_print_layout;
+                syncGranularHiddenInputs();
+            } catch(e) {
+                alert('⚠️ લોડ કરવામાં એરર: ' + e.message);
+            }
+        }
+
+        function openPermissionsForShop(sid) {
+            if (typeof switchAdminTab === 'function') {
+                var btn = document.getElementById('btn_adm_features');
+                if (btn) btn.click();
+            }
+            var box = document.getElementById('adm_tab_features');
+            if (box) box.style.display = 'block';
+            var inp = document.getElementById('gf_shop_id');
+            if (inp) inp.value = sid;
+            loadShopPermissionsToGranularForm(sid);
+            box && box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
         function applyGranularPreset(preset) {
             var drawer = document.getElementById('granular_customizer_drawer');
             if (drawer) drawer.style.display = 'block';
+            var cntSet = null;
             var subSet = null;
             var shtSet = null;
             var galSet = null;
             var defHome = 'F2';
+            var stMode = '';
 
-            if (preset === 'BUYBACK_ONLY') {
-                // માત્ર જૂના બાયબેક ફોનનો વેપારી + બાકી ખાતા + ગલ્લો ૧ & ૪
+            if (preset === 'FRANCHISE_CASH_DESK') {
+                // ફ્રેન્ચાઇઝી મોડ: ખરીદી-વેચાણ (F1, F2, F3) બંધ + સીધું દૈનિક કેશ વર્કસ્પેસ ચાલુ
+                cntSet = ['CASH_DESK','F4','F5','F6','F7','F8','F9','F10','F11','F12','F13','F14','F15'];
+                subSet = ['F3_1_CUST_DUE','F3_1_ACC','F3_1_RECH','F3_2','F3_3','F3_4','F3_5','F3_6','F4_1','F4_2','F5_1','F5_2','F5_3','F5_4','F6_1','F7_1','F7_2','F7_3','F8_1','F8_2','F8_3'];
+                shtSet = ['CASH_DESK','OUTSTANDING_BOOK','CARD_CASHBACK_LEDGER','PROMOTER_INCENTIVE','UNIVERSAL_SEARCH','BUYBACK_STOCK','CUSTOMER_DUE','ACCESSORIES_LEDGER','RECHARGE_LAPU_VIEW','DAILY_SUMMARY','GALLA_AUDIT_HISTORY','STAFF_ATTENDANCE_SHEET','SMART_DESK_GROWTH','GUJARATI_CONFIG'];
+                galSet = ['BANK_CASH', 'ACC_DCASH', 'RECHARGE', 'EXTRA_CASH'];
+                defHome = 'CASH_DESK';
+                stMode = 'FRANCHISE_HO';
+            } else if (preset === 'BUYBACK_ONLY') {
+                cntSet = ['CASH_DESK','F4','F5','F7','F15'];
                 subSet = ['F1_3', 'F3_1_CUST_DUE', 'F3_3', 'F3_4', 'F5_1', 'F5_2', 'F5_3', 'F5_4'];
-                shtSet = ['SMART_TERMINAL', 'UNIVERSAL_SEARCH', 'BUYBACK_STOCK', 'CUSTOMER_DUE', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
+                shtSet = ['CASH_DESK', 'OUTSTANDING_BOOK', 'SMART_TERMINAL', 'UNIVERSAL_SEARCH', 'BUYBACK_STOCK', 'CUSTOMER_DUE', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
                 galSet = ['BANK_CASH', 'EXTRA_CASH'];
                 defHome = 'F5';
             } else if (preset === 'RECHARGE_ACC_DUE') {
-                // માત્ર રિચાર્જ + એસેસરીઝ + ગ્રાહક બાકી ખાતા
+                cntSet = ['CASH_DESK','F4','F5','F13','F14','F15'];
                 subSet = ['F1_5', 'F3_1_CUST_DUE', 'F3_1_ACC', 'F3_1_RECH', 'F3_2', 'F3_3', 'F3_4', 'F3_6'];
-                shtSet = ['SMART_TERMINAL', 'CUSTOMER_DUE', 'ACCESSORIES_LEDGER', 'RECHARGE_LAPU_VIEW', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
+                shtSet = ['CASH_DESK', 'OUTSTANDING_BOOK', 'SMART_TERMINAL', 'CUSTOMER_DUE', 'ACCESSORIES_LEDGER', 'RECHARGE_LAPU_VIEW', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
                 galSet = ['BANK_CASH', 'ACC_DCASH', 'RECHARGE'];
                 defHome = 'F3';
             } else if (preset === 'RECH_ACC_BB_PARTNER') {
-                // રિચાર્જ + એસેસરીઝ + બાયબેક + બાકી ખાતા + પાર્ટનર મૂડી/ગિફ્ટ
+                cntSet = ['CASH_DESK','F4','F5','F7','F8','F9','F13','F14','F15'];
                 subSet = ['F1_3', 'F1_5', 'F3_1_CUST_DUE', 'F3_1_ACC', 'F3_1_RECH', 'F3_2', 'F3_3', 'F3_4', 'F3_5', 'F3_6', 'F5_1', 'F5_2', 'F5_3', 'F5_4'];
-                shtSet = ['SMART_TERMINAL', 'UNIVERSAL_SEARCH', 'BUYBACK_STOCK', 'CUSTOMER_DUE', 'ACCESSORIES_LEDGER', 'RECHARGE_LAPU_VIEW', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
+                shtSet = ['CASH_DESK', 'OUTSTANDING_BOOK', 'SMART_TERMINAL', 'UNIVERSAL_SEARCH', 'BUYBACK_STOCK', 'CUSTOMER_DUE', 'ACCESSORIES_LEDGER', 'RECHARGE_LAPU_VIEW', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
                 galSet = ['BANK_CASH', 'ACC_DCASH', 'RECHARGE', 'EXTRA_CASH'];
                 defHome = 'F3';
             } else if (preset === 'RETAIL_MOBILE') {
-                // સ્ટાન્ડર્ડ રિટેલ મોબાઈલ શોપ
+                cntSet = ['CASH_DESK','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','F13','F14','F15'];
                 subSet = ['F1_1', 'F1_3', 'F1_5', 'F2_1', 'F2_2', 'F2_3', 'F3_1_CUST_DUE', 'F3_1_ACC', 'F3_1_RECH', 'F3_2', 'F3_3', 'F3_4', 'F3_6', 'F4_1', 'F5_1', 'F5_2', 'F5_3', 'F5_4', 'F7_2', 'F8_1'];
-                shtSet = ['SMART_TERMINAL', 'LIVE_STOCK_VIEW', 'UNIVERSAL_SEARCH', 'APX_SALES_RAW', 'BUYBACK_STOCK', 'CUSTOMER_DUE', 'SUPPLIER_PURCHASE', 'ACCESSORIES_LEDGER', 'RECHARGE_LAPU_VIEW', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
+                shtSet = ['CASH_DESK', 'OUTSTANDING_BOOK', 'CARD_CASHBACK_LEDGER', 'PROMOTER_INCENTIVE', 'SMART_TERMINAL', 'LIVE_STOCK_VIEW', 'UNIVERSAL_SEARCH', 'APX_SALES_RAW', 'BUYBACK_STOCK', 'CUSTOMER_DUE', 'SUPPLIER_PURCHASE', 'ACCESSORIES_LEDGER', 'RECHARGE_LAPU_VIEW', 'DAILY_SUMMARY', 'GUJARATI_CONFIG'];
                 galSet = ['BANK_CASH', 'ACC_DCASH', 'RECHARGE', 'EXTRA_CASH'];
                 defHome = 'F2';
+                stMode = 'RETAIL_STANDALONE';
             }
 
+            document.querySelectorAll('.gf-cnt-chk').forEach(function(chk) {
+                chk.checked = (cntSet === null) ? true : (cntSet.indexOf(chk.value) !== -1);
+            });
             document.querySelectorAll('.gf-sub-chk').forEach(function(chk) {
                 chk.checked = (subSet === null) ? true : (subSet.indexOf(chk.value) !== -1);
             });
@@ -1372,6 +1471,8 @@ async function handleWhatsAppDirectAction(act, shopId) {
             });
             var dhEl = document.getElementById('gf_def_home');
             if (dhEl) dhEl.value = defHome;
+            var smEl = document.getElementById('gf_store_mode');
+            if (smEl && stMode) smEl.value = stMode;
             syncGranularHiddenInputs();
         }
 
@@ -1498,6 +1599,7 @@ async function loadPendingAdminSignups(isUserRefresh) {
             '</div>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
             (!isApproved ? ('<button type="button" onclick="approveShopDemo(\'' + d.shop_id + '\', \'' + encodeURIComponent(d.store_name || d.shop_id) + '\', \'' + (d.owner_mobile || d.mobile || '') + '\', \'' + encodeURIComponent(d.owner_name || '') + '\', \'' + (d.owner_user_id || d.shop_id) + '\')" style="background:#16a34a; color:white; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">✅ ૧૦-દિવસ ડેમો આપો (Approve)</button>') : ('<a href="https://wa.me/91' + (d.owner_mobile || d.mobile || '') + '?text=' + encodeURIComponent(waWelcomeMsg) + '" target="_blank" style="background:#15803d; color:white; padding:8px 12px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:12px;">📲 મંજૂરી લિંક WhatsApp કરો</a>')) +
+            '<button type="button" onclick="openPermissionsForShop(\'' + d.shop_id + '\')" style="background:#7c3aed; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">🎛️ પરમિશન / ખરીદી-વેચાણ સેટ</button>' +
             '<button type="button" onclick="rejectShopDemo(\'' + d.shop_id + '\', \'' + encodeURIComponent(d.store_name || d.shop_id) + '\')" style="background:#dc2626; color:white; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">🗑️ Reject / Delete</button>' +
             '</div></div>';
     }
