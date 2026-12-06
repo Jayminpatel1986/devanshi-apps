@@ -144,7 +144,7 @@
 
 <script id="v10_dynamic_version_and_f15">
 (function() {
-    var apiB = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software.onrender.com').replace(/\/+$/, '');
+    var apiB = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-erp.onrender.com').replace(/\/+$/, '');
     fetch(apiB + '/api/version').then(function(r){ return r.json(); }).then(function(d){
         if (d && d.version) {
             document.querySelectorAll('.live-erp-version').forEach(function(el){ el.textContent = d.version; });
