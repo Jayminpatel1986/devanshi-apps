@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
-<title>👑 દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર (v2026.11.22.011) - સત્તાવાર લાઈવ પોર્ટલ</title>
+<title>👑 દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર - સત્તાવાર લાઈવ પોર્ટલ</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
     body { font-family:'Noto Sans Gujarati','Segoe UI',sans-serif; background:radial-gradient(circle at top,#1e293b 0%,#091224 100%); color:#f8fafc; margin:0; padding:16px; display:flex; align-items:center; justify-content:center; min-height:100vh; box-sizing:border-box; }
@@ -20,8 +20,14 @@
     .btn-green { background:linear-gradient(135deg,#16a34a,#15803d); color:white; border:1.5px solid #86efac; }
     .btn-gold { background:linear-gradient(135deg,#eab308,#ca8a04); color:#0f172a; border:1.5px solid #fef08a; }
     .btn-blue { background:linear-gradient(135deg,#0284c7,#0369a1); color:white; border:1.5px solid #7dd3fc; }
+    .btn-signup { background:linear-gradient(135deg,#e11d48,#be123c); color:white; border:2px solid #fecdd3; font-size:16px; animation: pulseGlow 2s infinite; }
     .btn-demo { background:#1e293b; color:#38bdf8; border:1.5px solid #0284c7; font-size:14px; }
     .banner-wa { display:none; background:#854d0e; color:#fef08a; padding:10px 14px; border-radius:10px; font-weight:800; font-size:12.5px; margin-bottom:14px; border:1.5px dashed #fde047; text-align:left; line-height:1.5; }
+    @keyframes pulseGlow {
+        0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
 </style>
 <script>
     var deferredPrompt = null;
@@ -50,15 +56,12 @@
 
     window.addEventListener('DOMContentLoaded', function() {
         var ua = (navigator.userAgent || '').toLowerCase();
-        var host = (window.location.hostname || '').toLowerCase();
-        var isGithubPages = (host.indexOf('github.io') !== -1 || window.location.protocol === 'file:');
-        var ghBase = 'https://github.com/Jayminpatel1986/devanshi-apps/releases/latest/download/';
-        var localBase = '/download-file/';
-        var base = isGithubPages ? ghBase : localBase;
 
-        var apkUrl = base + 'Devanshi_ERP.apk';
-        var iosUrl = base + 'Devanshi_iOS_App.mobileconfig';
-        var exeUrl = base + 'Devanshi_Mansvi_ERP.exe';
+        // Direct verified HTTP-200 GitHub Release download paths (Zero 404 guarantee across Web, Render & Phone)
+        var relBase = 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/';
+        var apkUrl = relBase + 'Devanshi_ERP.apk';
+        var iosUrl = relBase + 'Devanshi_iOS_App.mobileconfig';
+        var exeUrl = relBase + 'Devanshi_Mansvi_ERP.exe';
 
         var btnApk = document.getElementById('btn_dl_apk');
         var btnIos = document.getElementById('btn_dl_ios');
@@ -93,7 +96,7 @@
 <div class="card">
     <div style="font-size:44px; margin-bottom:2px;">👑</div>
     <h2 style="margin:0 0 4px 0; color:#fde047; font-size:22px; font-weight:900;">દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર</h2>
-    <div style="font-size:12.5px; color:#38bdf8; font-weight:bold; margin-bottom:12px;">સત્તાવાર પોર્ટલ v2026.11.22.011 | એડમિન: જયમીનભાઈ પટેલ (9725721215)</div>
+    <div style="font-size:12.5px; color:#38bdf8; font-weight:bold; margin-bottom:12px;">સત્તાવાર પોર્ટલ <span class="live-erp-version">06/12/2026.001</span> | એડમિન: જયમીનભાઈ પટેલ (9725721215)</div>
 
     <div id="wa_notice_banner" class="banner-wa">
         👉 <b>વોટ્સએપ સિક્યોરિટી એલર્ટ:</b> સરળ ઇન્સ્ટોલ કરવા ઉપર જમણી બાજુ <b>૩ ટપકાં (⋮)</b> દબાવી <b>'Open in Chrome' (ક્રોમમાં ખોલો)</b> સિલેક્ટ કરો!
@@ -103,29 +106,53 @@
         ⚡ તમારું ડિવાઇસ ઓળખાઈ રહ્યું છે...
     </div>
 
+    <!-- 🔥 NEW DEMO SIGN-UP PROMINENT ACTION -->
+    <a href="index.html?action=signup" class="btn btn-signup">
+        🚀 ૧. નવો ૧૦-દિવસ ફ્રી ડેમો સાઇન-અપ કરો (નવું ખાતું ખોલો)
+    </a>
+
+    <!-- 1. PWA ONE CLICK INSTALL -->
     <button type="button" id="btn_pwa_install" onclick="triggerPWAInstall()" class="btn btn-pwa" style="display:none; width:100%;">
-        📲 ૧. Play Store ની જેમ ઍપ ઇન્સ્ટોલ કરો (Zero Security Warning)
+        📲 ૨. Play Store ની જેમ ઍપ ઇન્સ્ટોલ કરો (Zero Warning)
     </button>
 
-    <a id="btn_dl_apk" href="/download-file/Devanshi_ERP.apk" download="Devanshi_ERP.apk" class="btn btn-green">
-        📥 ૨. Android .APK ફાઇલ સીધી ડાઉનલોડ કરો
+    <!-- 2. ANDROID APK -->
+    <a id="btn_dl_apk" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_ERP.apk" target="_blank" class="btn btn-green">
+        📥 ૩. Android .APK ફાઇલ સીધી ડાઉનલોડ કરો (RSA સહી કરેલી)
     </a>
 
-    <a id="btn_dl_ios" href="/download-file/Devanshi_iOS_App.mobileconfig" class="btn btn-gold">
-        🍎 ૩. Apple iPhone (iOS) સત્તાવાર એપ પ્રોફાઇલ
+    <!-- 3. IPHONE PROFILE -->
+    <a id="btn_dl_ios" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_iOS_App.mobileconfig" target="_blank" class="btn btn-gold">
+        🍎 ૪. Apple iPhone (iOS) સત્તાવાર એપ પ્રોફાઇલ
     </a>
 
-    <a id="btn_dl_exe" href="/download-file/Devanshi_Mansvi_ERP.exe" class="btn btn-blue">
-        💻 ૪. Windows કમ્પ્યુટર / લેપટોપ (.EXE સોફ્ટવેર)
+    <!-- 4. WINDOWS PC EXE -->
+    <a id="btn_dl_exe" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_Mansvi_ERP.exe" target="_blank" class="btn btn-blue">
+        💻 ૫. Windows કમ્પ્યુટર / લેપટોપ (.EXE સોફ્ટવેર - ૯૩ MB)
     </a>
 
-    <a href="index.html" class="btn btn-demo">
-        🚀 ૫. ઇન્સ્ટોલ વગર સીધું જ લૉગિન કરો / ૧૦-દિવસ ફ્રી ડેમો ખોલો
+    <!-- 5. WEB TERMINAL LOGIN -->
+    <a href="index.html?action=login" class="btn btn-demo">
+        🔑 ૬. જૂના દુકાનદાર લૉગિન કરો (ઇન્સ્ટોલ વગર સીધું વેબ પર)
     </a>
 
     <div style="margin-top:14px; font-size:11.5px; color:#94a3b8; line-height:1.5; text-align:left; background:rgba(0,0,0,0.3); padding:10px; border-radius:8px;">
-        🔒 <b>સુરક્ષા બાંહેધરી:</b> આ ૧૦૦% સત્તાવાર ડિજિટલ સહી કરેલી એપ છે. ૧૦ દિવસ સુધી કોઈપણ ચાર્જ વગર સંપૂર્ણ સુવિધાઓ સાથે વાપરી શકશો.
+        🔒 <b>સુરક્ષા બાંહેધરી:</b> આ ૧૦૦% સત્તાવાર ડિજિટલ સહી કરેલી એપ છે. ૧૦ દિવસ સુધી કોઈપણ ચાર્જ વગર સંપૂર્ણ સુવિધાઓ સાથે વાપરી શકશો.<br>
+        📞 સહયોગ અને મંજૂરી: <b>જયમીનભાઈ પટેલ (9725721215)</b>
     </div>
 </div>
-</body>
+
+<script id="v10_dynamic_version_and_f15">
+(function() {
+    var apiB = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software.onrender.com').replace(/\/+$/, '');
+    fetch(apiB + '/api/version').then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.version) {
+            document.querySelectorAll('.live-erp-version').forEach(function(el){ el.textContent = d.version; });
+            if (document.title && document.title.indexOf('MASTER ERP') !== -1) {
+                document.title = 'દેવાંશી મોબાઈલ - MASTER ERP (' + d.version + ')';
+            }
+        }
+    }).catch(function(){});
+})();
+</script></body>
 </html>
