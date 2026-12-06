@@ -1376,8 +1376,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
         }
 
         function shareWhatsAppSmartLinkFromAdmin() {
-            var dlUrl = 'https://jayminpatel1986.github.io/devanshi-apps/';
-            var directApk = 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_ERP.apk';
+            var dlUrl = 'https://jayminpatel1986.github.io/devanshi-apps/download.html';
             var msg = '👑 *દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર (3-in-1 ERP)*\nનમસ્તે વેપારી મિત્ર! તમારા મોબાઈલ શોરૂમ માટે ૧૦ દિવસનો ફ્રી ડેમો શરૂ કરવા સત્તાવાર લિંક ખોલો:\n👉 ' + dlUrl + '\n(Android APK, Apple iOS અને Windows PC માટે ૨૪ કલાક સત્તાવાર ડાઉનલોડ)\nસંપર્ક: જયમીનભાઈ પટેલ (9725721215)';
             window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
         }
@@ -1484,7 +1483,12 @@ async function loadPendingAdminSignups(isUserRefresh) {
         var isHl = (highlightSid && (d.shop_id || '').toUpperCase() === highlightSid);
         var borderCol = isHl ? '#38bdf8' : (isApproved ? '#22c55e' : '#eab308');
 
-        var waWelcomeMsg = '🎉 *અભિનંદન ' + (d.owner_name || '') + '!* તમારી દુકાન *' + (d.store_name || d.shop_id) + '* (' + d.shop_id + ') માટે દેવાંશી મનસ્વી માસ્ટર ERP નો ૧૦-દિવસનો ફ્રી ડેમો મંજૂર થઈ ગયો છે!\n👇 અહીંથી લૉગિન કરો: https://jayminpatel1986.github.io/devanshi-apps/?action=login&shop_id=' + encodeURIComponent(d.shop_id);
+        var loginUid = d.owner_user_id || d.owner_mobile || d.shop_id;
+        var waWelcomeMsg = '🎉 *અભિનંદન ' + (d.owner_name || '') + '!* તમારી દુકાન *' + (d.store_name || d.shop_id) + '* (' + d.shop_id + ') માટે દેવાંશી મનસ્વી માસ્ટર ERP નો ૧૦-દિવસનો ફ્રી ડેમો મંજૂર થઈ ગયો છે!\n' +
+            '🆔 *આપનું યુઝર ID (લૉગિન ID):* ' + loginUid + '\n' +
+            '🏬 *દુકાન કોડ (Shop Code):* ' + d.shop_id + '\n' +
+            '🔑 *પાસવર્ડ:* તમે સાઇન-અપ ફોર્મમાં રાખેલો પાસવર્ડ\n' +
+            '👇 અહીંથી લૉગિન કરો: https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=' + encodeURIComponent(loginUid) + '&shop_id=' + encodeURIComponent(d.shop_id);
 
         cards += '<div id="signup_card_' + d.shop_id + '" style="background:#1e293b; border:2px solid ' + borderCol + '; border-radius:10px; padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
             '<div>' +

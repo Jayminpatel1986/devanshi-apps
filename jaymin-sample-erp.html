@@ -12,18 +12,39 @@
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
 <script id="erp_cloud_api_router_v2026">
 (function() {
-  // Set your live Render URL here once deployed, e.g. 'https://devanshi-mansvi-erp.onrender.com'
   window.DEFAULT_RENDER_URL = localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-erp.onrender.com';
   var DEFAULT_RENDER_URL = window.DEFAULT_RENDER_URL;
   window.ERP_API_BASE = window.ERP_API_BASE || DEFAULT_RENDER_URL;
   if (window.fetch && !window.__erpFetchWrapped) {
     window.__erpFetchWrapped = true;
     var _origFetch = window.fetch.bind(window);
+    var _apiRx = /^\/(?:api|save-|delete-|register-store|store-setup|undo-|import-|reset-|master-|cloud-|upload-|carry-forward-|update-|approve-)/;
     window.fetch = function(input, init) {
       try {
         var base = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || '').replace(/\/$/, '');
-        if (base && typeof input === 'string' && /^\/(?:api|save-|delete-|register-store|store-setup|undo-|import-|reset-|master-|cloud-|upload-)/.test(input)) {
-          input = base + input;
+        var isBackendCall = false;
+        if (typeof input === 'string') {
+          if (base && _apiRx.test(input)) {
+            input = base + input;
+            isBackendCall = true;
+          } else if (base && input.indexOf(base + '/') === 0) {
+            isBackendCall = true;
+          }
+        }
+        if (isBackendCall) {
+          var isAuthCall = /\/(?:api\/shop-login|register-store-submit|master-)/.test(input);
+          var sid = (window.__ACTIVE_SHOP_ID__ || sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id') || '').trim();
+          var tok = (sessionStorage.getItem('dm_session_token') || localStorage.getItem('dm_session_token') || '').trim();
+          if (!isAuthCall && (sid || tok)) {
+            init = Object.assign({}, init || {});
+            var hdrs = new Headers(init.headers || {});
+            if (sid && !hdrs.has('X-Store-Id')) hdrs.set('X-Store-Id', sid);
+            if (tok && !hdrs.has('X-Session-Token')) hdrs.set('X-Session-Token', tok);
+            init.headers = hdrs;
+            if (sid && typeof FormData !== 'undefined' && init.body instanceof FormData && !init.body.has('active_shop_id')) {
+              init.body.append('active_shop_id', sid);
+            }
+          }
         }
       } catch(e) {}
       return _origFetch(input, init);
@@ -284,13 +305,17 @@ window.restoreTemporaryFormDraft = function(urlKey) {
 
 <script>
 async function doShopLogin() {
+    if (window.__dmLoginBusy) return false;
     var shopInput = document.getElementById('inp-shop');
     var passInput = document.getElementById('inp-pass');
+    var roleInput = document.getElementById('inp-role');
+    var loginBtn = document.getElementById('btn-submit-login');
     var shopVal = shopInput ? (shopInput.value || '').trim() : '';
     var passVal = passInput ? (passInput.value || '').trim() : '';
+    var roleVal = roleInput ? (roleInput.value || 'OWNER').trim() : 'OWNER';
 
     if (!shopVal) {
-        alert('⚠️ કૃપા કરીને દુકાન ID અથવા મોબાઈલ નંબર દાખલ કરો!');
+        alert('⚠️ કૃપા કરીને આપનું યુઝર ID, Shop ID અથવા મોબાઈલ નંબર દાખલ કરો!');
         if (shopInput) shopInput.focus();
         return false;
     }
@@ -302,56 +327,97 @@ async function doShopLogin() {
 
     var sid = shopVal.toUpperCase();
     var apiBase = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || '').replace(/\/+$/, '');
+    window.__dmLoginBusy = true;
+    var origLoginBtnTxt = loginBtn ? loginBtn.innerHTML : '';
+    if (loginBtn) {
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '⏳ લૉગિન ચકાસી રહ્યું છે...';
+    }
 
-    // 1. Live Render Server Verification first
-    if (apiBase) {
-        try {
-            var resp = await fetch(apiBase + '/api/shop-login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ shop_id: shopVal, password: passVal })
-            });
+    try {
+        // 1. Live Render Server Verification first (with 1 cold-start retry on network/502+)
+        if (apiBase) {
+            var resp = null;
+            for (var attempt = 0; attempt < 2; attempt++) {
+                try {
+                    resp = await fetch(apiBase + '/api/shop-login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
+                    });
+                    if (resp && resp.status >= 502 && attempt === 0) {
+                        await new Promise(function(res) { setTimeout(res, 2500); });
+                        continue;
+                    }
+                    break;
+                } catch (netErr) {
+                    if (attempt === 0) await new Promise(function(res) { setTimeout(res, 2500); });
+                }
+            }
             if (resp && resp.status !== 404 && resp.status !== 405) {
-                var rj = await resp.json();
+                var rj = null;
+                try { rj = await resp.json(); } catch(je) {}
                 if (rj && rj.ok) {
-                    openSampleStore((rj.shop_id || sid).toUpperCase());
+                    openSampleStore((rj.shop_id || sid).toUpperCase(), rj);
                     return false;
-                } else if (rj && rj.error) {
-                    alert('⚠️ ' + rj.error);
+                } else if (rj && (rj.error || rj.msg)) {
+                    alert('⚠️ ' + (rj.error || rj.msg));
                     if (passInput) passInput.focus();
                     return false;
                 }
             }
-        } catch (e) {
-            // Offline fallback below
+        }
+
+        // 2. Offline fallback for locally registered client stores (Owner + Partners)
+        try {
+            var localS = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
+            var lowerVal = shopVal.toLowerCase();
+            var matchedUser = null;
+            var foundStore = localS.find(function(s) {
+                if ((s.shop_id || '').toUpperCase() === sid || (s.owner_mobile || '') === shopVal || (s.owner_user_id || '').toLowerCase() === lowerVal) {
+                    return true;
+                }
+                if (Array.isArray(s.partners)) {
+                    var pm = s.partners.find(function(p) {
+                        return (p.username || '').toLowerCase() === lowerVal || (p.mobile || '') === shopVal;
+                    });
+                    if (pm) { matchedUser = pm; return true; }
+                }
+                return false;
+            });
+            if (foundStore) {
+                if (foundStore.license_status === 'PENDING_APPROVAL' || foundStore.status === 'PENDING') {
+                    alert('⚠️ આપની દુકાન સાઇન-અપ અરજી જયમીનભાઈના વેરિફિકેશન માટે પેન્ડિંગ છે.\nમંજૂરી મળતાં જ આપનું લૉગિન સક્રિય થશે.');
+                    return false;
+                }
+                if (foundStore.license_status === 'LOCKED' || foundStore.status === 'LOCKED' || (foundStore.validity_to && new Date().toISOString().slice(0,10) > foundStore.validity_to && sid !== 'MANSHVI' && sid !== 'DEVANSHI')) {
+                    alert('🔒 આપનો ૧૦ દિવસનો ફ્રી ડેમો સમાપ્ત થયેલ છે!\nલાઈસન્સ આગળ વધારવા માટે જયમીનભાઈ પટેલ (9725721215) નો સંપર્ક કરો.');
+                    return false;
+                }
+                var expectedPass = matchedUser ? matchedUser.password : foundStore.password;
+                if (expectedPass && passVal !== expectedPass) {
+                    alert('⚠️ ખોટો લૉગિન પાસવર્ડ!');
+                    if (passInput) passInput.focus();
+                    return false;
+                }
+                var offlinePayload = Object.assign({}, foundStore, {
+                    user_id: matchedUser ? matchedUser.username : (foundStore.owner_user_id || foundStore.owner_mobile),
+                    user_role: matchedUser ? (matchedUser.user_role || 'PARTNER') : 'OWNER'
+                });
+                openSampleStore((foundStore.shop_id || sid).toUpperCase(), offlinePayload);
+                return false;
+            }
+        } catch(e) {}
+
+        alert('⚠️ સર્વર સાથે કનેક્ટ થઈ શક્યું નથી અથવા ખોટું યુઝર ID / પાસવર્ડ છે. કૃપા કરીને ઇન્ટરનેટ ચેક કરી ફરી પ્રયત્ન કરો.');
+        return false;
+    } finally {
+        window.__dmLoginBusy = false;
+        if (loginBtn) {
+            loginBtn.disabled = false;
+            loginBtn.innerHTML = origLoginBtnTxt;
         }
     }
-
-    // 2. Offline fallback for locally registered client stores
-    try {
-        var localS = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
-        var foundStore = localS.find(function(s) { return (s.shop_id || '').toUpperCase() === sid || s.owner_mobile === shopVal; });
-        if (foundStore) {
-            if (foundStore.license_status === 'PENDING_APPROVAL' || foundStore.status === 'PENDING') {
-                alert('⚠️ આપની દુકાન સાઇન-અપ અરજી જયમીનભાઈના વેરિફિકેશન માટે પેન્ડિંગ છે.\nમંજૂરી મળતાં જ આપનું લૉગિન સક્રિય થશે.');
-                return false;
-            }
-            if (foundStore.license_status === 'LOCKED' || foundStore.status === 'LOCKED' || (foundStore.validity_to && new Date().toISOString().slice(0,10) > foundStore.validity_to && sid !== 'MANSHVI' && sid !== 'DEVANSHI')) {
-                alert('🔒 આપનો ૧૦ દિવસનો ફ્રી ડેમો સમાપ્ત થયેલ છે!\nલાઈસન્સ આગળ વધારવા માટે જયમીનભાઈ પટેલ (9725721215) નો સંપર્ક કરો.');
-                return false;
-            }
-            if (foundStore.password && passVal !== foundStore.password) {
-                alert('⚠️ ખોટો લૉગિન પાસવર્ડ!');
-                if (passInput) passInput.focus();
-                return false;
-            }
-            openSampleStore((foundStore.shop_id || sid).toUpperCase());
-            return false;
-        }
-    } catch(e) {}
-
-    alert('⚠️ સર્વર સાથે કનેક્ટ થઈ શક્યું નથી અથવા ખોટું ID/પાસવર્ડ છે. કૃપા કરીને ઇન્ટરનેટ ચેક કરી ફરી પ્રયત્ન કરો.');
-    return false;
 }
 </script>
 
@@ -360,23 +426,131 @@ async function doShopLogin() {
 window.__IS_STANDALONE_WEB__ = true;
 window.__SPA_HISTORY_STACK__ = [];
 
-function openSampleStore(shopId) {
+function _applyLiveSnapshotToUi(sid, snap) {
+    if (!snap) return;
+    try {
+        if (snap.store_name) {
+            window.__ACTIVE_STORE_NAME__ = snap.store_name;
+            localStorage.setItem('dm_custom_sname_' + sid, snap.store_name);
+        }
+        if (snap.owner_name) {
+            window.__ACTIVE_OWNER_NAME__ = snap.owner_name;
+            localStorage.setItem('dm_custom_owner_' + sid, snap.owner_name);
+        }
+        if (snap.owner_user_id) {
+            localStorage.setItem('dm_owner_uid_' + sid, snap.owner_user_id);
+        }
+        if (snap.galla) {
+            var gJson = JSON.stringify(snap.galla);
+            localStorage.setItem('dm_galla_' + sid, gJson);
+            localStorage.setItem('devanshi_galla_' + sid, gJson);
+            if (typeof updateLiveGallaCards === 'function') {
+                try { updateLiveGallaCards(snap.galla); } catch(e) {}
+            }
+            var e1 = document.getElementById('gw_val_g1'); if (e1) e1.innerText = '₹' + Number(snap.galla.bank || 0).toLocaleString('en-IN');
+            var e2 = document.getElementById('gw_val_g2'); if (e2) e2.innerText = '₹' + Number(snap.galla.acc || 0).toLocaleString('en-IN');
+            var e3 = document.getElementById('gw_val_g3'); if (e3) e3.innerText = '₹' + Number(snap.galla.rech || 0).toLocaleString('en-IN');
+            var e4 = document.getElementById('gw_val_g4'); if (e4) e4.innerText = '₹' + Number(snap.galla.extra || 0).toLocaleString('en-IN');
+            var eg = document.getElementById('gw_val_gift'); if (eg) eg.innerText = '₹' + Number(snap.galla.gift || 0).toLocaleString('en-IN');
+            var ed = document.getElementById('gw_val_do_bill'); if (ed) ed.innerText = 'DO: ' + (snap.galla.do || 0) + ' | બિલ: ' + (snap.galla.bill || 0);
+        }
+        if (snap.custom_settings && typeof snap.custom_settings === 'object') {
+            localStorage.setItem('dm_shop_features_' + sid, JSON.stringify(snap.custom_settings));
+            if (typeof applyShopFeaturesVisibility === 'function') {
+                try { applyShopFeaturesVisibility(snap.custom_settings); } catch(e) {}
+            }
+        }
+        var gS = document.getElementById('gw_title_shop');
+        if (gS && snap.store_name) gS.innerText = '🏪 ' + snap.store_name;
+        var gO = document.getElementById('gw_sub_owner');
+        if (gO && snap.owner_name) gO.innerHTML = 'ઓનર: <b>' + snap.owner_name + '</b> | Shop ID: <b>' + sid + '</b> | 🟢 લાઈવ સિસ્ટમ સક્રિય';
+        var sShop = document.getElementById('sleek_bar_shop_name');
+        if (sShop && snap.store_name) sShop.innerText = '🏪 ' + snap.store_name;
+
+        var localS = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
+        var idx = localS.findIndex(function(x) { return (x.shop_id || '').toUpperCase() === sid; });
+        var rec = {
+            shop_id: sid,
+            store_name: snap.store_name || sid,
+            owner_name: snap.owner_name || '',
+            owner_user_id: snap.owner_user_id || '',
+            owner_mobile: snap.owner_mobile || '',
+            license_status: snap.license_status || 'ACTIVE',
+            validity_to: snap.validity_to || ''
+        };
+        if (idx !== -1) localS[idx] = Object.assign({}, localS[idx], rec);
+        else if (sid !== 'MANSHVI' && sid !== 'DEVANSHI') localS.push(rec);
+        localStorage.setItem('dm_local_signups_v3', JSON.stringify(localS));
+    } catch(e) {}
+}
+
+window.refreshShopLiveStateFromServer = function(shopId) {
+    try {
+        var sid = (shopId || window.__ACTIVE_SHOP_ID__ || sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id') || '').toUpperCase();
+        if (!sid) return Promise.resolve(null);
+        var nowMs = Date.now();
+        if (window.__dmLastHydrateSid === sid && window.__dmLastHydrateAt && (nowMs - window.__dmLastHydrateAt) < 1500) {
+            return Promise.resolve(null);
+        }
+        window.__dmLastHydrateSid = sid;
+        window.__dmLastHydrateAt = nowMs;
+        var apiBase = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || '').replace(/\/+$/, '');
+        if (!apiBase) return Promise.resolve(null);
+        return fetch(apiBase + '/api/shop-live-state?shop_id=' + encodeURIComponent(sid))
+            .then(function(r) { return r && r.ok ? r.json() : null; })
+            .then(function(d) {
+                if (d && d.ok) {
+                    _applyLiveSnapshotToUi(sid, d);
+                }
+                return d;
+            }).catch(function() { return null; });
+    } catch(e) { return Promise.resolve(null); }
+};
+
+function openSampleStore(shopId, loginInfo) {
     try {
         var sid = (shopId || 'MANSHVI').toUpperCase();
         window.__ACTIVE_SHOP_ID__ = sid;
         localStorage.setItem('dm_active_shop_id', sid);
-        localStorage.setItem('devanshi_logged_in_standalone', '1'); sessionStorage.setItem('devanshi_session_active', '1');
-        
-        var existingGalla = localStorage.getItem('devanshi_galla_' + sid);
-        if (!existingGalla) {
-            var cleanGalla = {"bank":0,"acc":0,"rech":0,"extra":0,"gift":0,"do":0,"bill":0};
-            localStorage.setItem('devanshi_galla_' + sid, JSON.stringify(cleanGalla));
+        sessionStorage.setItem('dm_active_shop_id', sid);
+        localStorage.setItem('devanshi_logged_in_standalone', '1');
+        sessionStorage.setItem('devanshi_session_active', '1');
+
+        if (loginInfo) {
+            var uid = loginInfo.user_id || loginInfo.owner_user_id || sid;
+            var urole = loginInfo.user_role || 'OWNER';
+            window.__ACTIVE_USER_ID__ = uid;
+            window.__ACTIVE_USER_ROLE__ = urole;
+            localStorage.setItem('dm_active_user_id', uid);
+            sessionStorage.setItem('dm_active_user_id', uid);
+            localStorage.setItem('dm_active_user_role', urole);
+            sessionStorage.setItem('dm_active_user_role', urole);
+            var sessTok = loginInfo.session_token || loginInfo.token || '';
+            if (sessTok) {
+                localStorage.setItem('dm_session_token', sessTok);
+                sessionStorage.setItem('dm_session_token', sessTok);
+            }
+            _applyLiveSnapshotToUi(sid, loginInfo);
         }
+
+        var existingGalla = localStorage.getItem('dm_galla_' + sid) || localStorage.getItem('devanshi_galla_' + sid);
+        if (!existingGalla) {
+            var cleanGalla = JSON.stringify({"bank":0,"acc":0,"rech":0,"extra":0,"gift":0,"do":0,"bill":0});
+            localStorage.setItem('dm_galla_' + sid, cleanGalla);
+            localStorage.setItem('devanshi_galla_' + sid, cleanGalla);
+        } else {
+            localStorage.setItem('dm_galla_' + sid, existingGalla);
+            localStorage.setItem('devanshi_galla_' + sid, existingGalla);
+        }
+
+        try {
+            window.history.replaceState(null, '', window.location.pathname + '?sheet=GATEWAY');
+        } catch(he) {}
 
         var loginView = document.getElementById('spa_login_view');
         var auxView = document.getElementById('spa_aux_view');
         var erpView = document.getElementById('spa_erp_view');
-        
+
         if (loginView) loginView.style.display = 'none';
         if (auxView) auxView.style.display = 'none';
         if (erpView) erpView.style.display = 'block';
@@ -391,6 +565,7 @@ function openSampleStore(shopId) {
                 }
             }, 50);
         }
+        setTimeout(function() { window.refreshShopLiveStateFromServer(sid); }, 80);
     } catch(err) {
         alert('લૉગિનમાં ક્ષતિ: ' + err.message);
     }
@@ -399,7 +574,22 @@ function openSampleStore(shopId) {
 function logoutToLoginScreen() {
     localStorage.removeItem('devanshi_logged_in_standalone');
     sessionStorage.removeItem('devanshi_session_active');
+    localStorage.removeItem('dm_session_token');
+    sessionStorage.removeItem('dm_session_token');
+    localStorage.removeItem('dm_active_shop_id');
+    sessionStorage.removeItem('dm_active_shop_id');
+    localStorage.removeItem('dm_active_user_id');
+    sessionStorage.removeItem('dm_active_user_id');
+    localStorage.removeItem('dm_active_user_role');
+    sessionStorage.removeItem('dm_active_user_role');
+    window.__ACTIVE_SHOP_ID__ = '';
+    window.__ACTIVE_USER_ID__ = '';
+    window.__ACTIVE_USER_ROLE__ = '';
+    window.__ACTIVE_STORE_NAME__ = '';
+    window.__ACTIVE_OWNER_NAME__ = '';
     window.__SPA_HISTORY_STACK__ = [];
+    var passInp = document.getElementById('inp-pass');
+    if (passInp) passInp.value = '';
     var loginView = document.getElementById('spa_login_view');
     var auxView = document.getElementById('spa_aux_view');
     var erpView = document.getElementById('spa_erp_view');
@@ -407,9 +597,7 @@ function logoutToLoginScreen() {
     if (auxView) auxView.style.display = 'none';
     if (loginView) loginView.style.display = 'block';
     try {
-        if (window.location.search && (window.location.search.indexOf('action=signup') !== -1 || window.location.search.indexOf('action=register') !== -1)) {
-            window.history.replaceState(null, '', window.location.pathname + '?action=login');
-        }
+        window.history.replaceState(null, '', window.location.pathname + '?action=login');
     } catch(e) {}
     window.scrollTo(0, 0);
 }
@@ -1258,9 +1446,20 @@ function processUniversalPaymentTransaction(form) {
     try { sessionStorage.removeItem('dm_draft_' + (window.__LAST_ERP_URL__ || '')); } catch(e) {}
 
     var apiBase = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || '').replace(/\/+$/, '');
+    localStorage.setItem('dm_galla_' + sid, JSON.stringify(curG));
+    localStorage.setItem('devanshi_galla_' + sid, JSON.stringify(curG));
+    form.dataset.dmSentByEngine = '1';
     if (apiBase && actUrl && actUrl.startsWith('/')) {
         try {
-            fetch(apiBase + actUrl, { method: 'POST', body: new FormData(form) }).catch(function(){});
+            var postFd = new FormData(form);
+            postFd.set('active_shop_id', sid);
+            fetch(apiBase + actUrl, { method: 'POST', body: postFd })
+                .then(function(r) {
+                    if (r && r.ok && typeof window.refreshShopLiveStateFromServer === 'function') {
+                        setTimeout(function() { window.refreshShopLiveStateFromServer(sid); }, 250);
+                    }
+                })
+                .catch(function(){});
         } catch(e) {}
     }
 
@@ -1741,7 +1940,7 @@ function initSmartEnterNavigation() {
         // 🖥️ AnyDesk / TeamViewer Style Live Screen & Form State Mirroring to Jayminbhai's Laptop/Mobile
         function collectCurrentScreenState(helpNote) {
             var formVals = {};
-            document.querySelectorAll('.term-form input:not([type="file"]):not([type="hidden"]), .term-form select, .term-form textarea').forEach(function(el) {
+            document.querySelectorAll('.term-form input:not([type="file"]):not([type="hidden"]):not([type="password"]), .term-form select, .term-form textarea').forEach(function(el) {
                 if (el.offsetParent !== null && (el.name || el.id)) {
                     var key = el.name || el.id;
                     if (el.value !== '' && el.value !== '0') {
@@ -1750,13 +1949,17 @@ function initSmartEnterNavigation() {
                 }
             });
             var subEl = document.getElementById('f1_tx') || document.getElementById('f2_bill_type') || document.getElementById('f3_master_mode') || document.getElementById('f5_part_sel') || document.getElementById('f7_rep_submode');
+            var activeSid = (window.__ACTIVE_SHOP_ID__ || sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id') || '').trim();
+            var activeUid = (window.__ACTIVE_USER_ID__ || sessionStorage.getItem('dm_active_user_id') || localStorage.getItem('dm_active_user_id') || activeSid).trim();
+            var activeRole = (window.__ACTIVE_USER_ROLE__ || sessionStorage.getItem('dm_active_user_role') || localStorage.getItem('dm_active_user_role') || 'OWNER').trim();
+            var sp = new URLSearchParams(window.location.search || '');
             return {
-                shop_id: "DEVANSHI",
-                active_sheet: "SMART_TERMINAL",
-                active_mode: "F2",
+                shop_id: activeSid,
+                active_sheet: sp.get('sheet') || "GATEWAY",
+                active_mode: sp.get('mode') || "",
                 active_subpart: subEl ? subEl.value : "",
-                current_user: "devanshi",
-                current_role: "👑 દુકાનદાર (Owner)",
+                current_user: activeUid,
+                current_role: activeRole,
                 device_info: navigator.platform + " | " + (navigator.userAgent.match(/\(([^)]+)\)/) ? navigator.userAgent.match(/\(([^)]+)\)/)[1] : navigator.userAgent.slice(0, 45)),
                 form_values: formVals,
                 last_error: "",
@@ -1766,7 +1969,9 @@ function initSmartEnterNavigation() {
 
         function syncLiveScreenToAdmin(helpNote) {
             try {
+                if (sessionStorage.getItem('devanshi_session_active') !== '1' && !window.__ACTIVE_SHOP_ID__) return;
                 var st = collectCurrentScreenState(helpNote || "");
+                if (!st.shop_id) return;
                 fetch('/api/live-screen-heartbeat', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -3008,21 +3213,7 @@ function initSmartEnterNavigation() {
                 }
             }).catch(e => {});
         }
-        setTimeout(pollAdminQrStatus, 500);
-        setInterval(pollAdminQrStatus, 3500);
-
-        var _knownShopCount = 2;
-        var _knownNotifCount = 0;
-        function pollLiveCloudSignups() {
-            fetch('/api/poll-live-signups').then(r => r.json()).then(d => {
-                if (d && (d.new_added > 0 || d.total_shops > _knownShopCount || d.unread_notifs > _knownNotifCount)) {
-                    _knownShopCount = d.total_shops;
-                    _knownNotifCount = d.unread_notifs;
-                    window.location.reload();
-                }
-            }).catch(e => {});
-        }
-        setInterval(pollLiveCloudSignups, 12000);
+        // Client build: Admin QR / live signup page-reload polling intentionally disabled so shopkeepers are never bounced back to login.
 
         function shareWhatsAppSmartLinkFromAdmin() {
             var base = (_adminQrInfo && _adminQrInfo.cloud_base) ? _adminQrInfo.cloud_base : ('http://' + '127.0.0.1:8000');
@@ -3497,10 +3688,15 @@ document.addEventListener('click', function(e) {
 // =========================================================================================================
 // 🚀 DEVANSHI MANSVI CLIENT-SIDE DEMO SIGNUP & JAYMINBHAI 1-CLICK WHATSAPP APPROVAL ENGINE
 // =========================================================================================================
+function _escSignupHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function handleRegisterStoreSubmit(e, form) {
     if (e && e.preventDefault) e.preventDefault();
     if (!form) form = document.querySelector('#spa_aux_body form');
     if (!form) return false;
+    if (window.__dmSignupSubmitting) return false;
 
     var storeName = (form.store_name ? form.store_name.value : '').trim();
     var ownerName = (form.owner_name ? form.owner_name.value : '').trim();
@@ -3536,96 +3732,156 @@ function handleRegisterStoreSubmit(e, form) {
         return false;
     }
 
-    var localSignups = [];
-    try {
-        localSignups = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
-    } catch(err) { localSignups = []; }
-
-    var existingNums = {};
-    localSignups.forEach(function(s) {
-        var m = (s.shop_id || '').match(/DEMO-(\d+)/i);
-        if (m) existingNums[parseInt(m[1], 10)] = true;
-    });
-    var nextNum = 1;
-    while (existingNums[nextNum]) { nextNum++; }
-    var sid = 'DEMO-' + ('000' + nextNum).slice(-3);
-    var token = Math.random().toString(36).substring(2, 10);
-    var todayStr = new Date().toISOString().split('T')[0];
-    var nowTs = new Date().toLocaleString('gu-IN');
-
-    var newStore = {
-        shop_id: sid,
-        store_name: storeName,
-        owner_name: ownerName,
-        owner_mobile: ownerMobile,
-        owner_user_id: ownerUserId,
-        password: password,
-        pref_lang: prefLang,
-        shop_type: shopType,
-        city_taluka: cityTaluka,
-        address: address,
-        pincode: pincode,
-        gstin: gstin,
-        bill_prefix: billPrefix,
-        license_status: 'PENDING_APPROVAL',
-        subscription_mode: 'DEMO',
-        demo_days: 10,
-        install_date: todayStr,
-        signup_time: nowTs,
-        approval_token: token,
-        active_counters: 'F1,F2,F3,F4,F5,F6,F7,F8',
-        active_sheets: 'SETTINGS_CUSTOMIZE,UNIVERSAL_SEARCH,STAFF_ATTENDANCE_SALARY'
-    };
-
-    var sIdx = localSignups.findIndex(function(s) { return s.shop_id === sid; });
-    if (sIdx !== -1) {
-        localSignups[sIdx] = newStore;
-    } else {
-        localSignups.push(newStore);
+    var pNames = form.querySelectorAll('input[name="partner_names"]');
+    var pMobs = form.querySelectorAll('input[name="partner_mobiles"]');
+    var pUids = form.querySelectorAll('input[name="partner_uids"]');
+    var pPasses = form.querySelectorAll('input[name="partner_passwords"]');
+    var partnersList = [];
+    for (var pi = 0; pi < pNames.length; pi++) {
+        var pn = (pNames[pi] && pNames[pi].value || '').trim();
+        var pm = (pMobs[pi] && pMobs[pi].value || '').trim();
+        var pu = (pUids[pi] && pUids[pi].value || '').trim() || pm;
+        var pp = (pPasses[pi] && pPasses[pi].value || '').trim();
+        if (pn || pm || pu) {
+            partnersList.push({ full_name: pn || pu, mobile: pm, username: pu || pn, password: pp || password, user_role: 'PARTNER' });
+        }
     }
-    localStorage.setItem('dm_local_signups_v3', JSON.stringify(localSignups));
-    localStorage.setItem('dm_pending_signup_' + sid, JSON.stringify(newStore));
+
+    window.__dmSignupSubmitting = true;
+    var subBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+    var origBtnTxt = subBtn ? (subBtn.tagName === 'INPUT' ? subBtn.value : subBtn.innerHTML) : '';
+    if (subBtn) {
+        subBtn.disabled = true;
+        if (subBtn.tagName === 'INPUT') subBtn.value = '⏳ સબમિટ થઈ રહ્યું છે...';
+        else subBtn.innerHTML = '⏳ સબમિટ થઈ રહ્યું છે...';
+    }
 
     (async function() {
-        var srvSid = sid;
-        var srvTok = token;
         try {
+            var srvSid = '';
+            var srvTok = '';
+            var srvUid = ownerUserId;
+            var srvStoreName = storeName;
+            var srvOwnerName = ownerName;
+            var srvOwnerMobile = ownerMobile;
             var apiBase = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-erp.onrender.com').replace(/\/$/, '');
             var fd = new FormData(form);
-            var resp = await fetch(apiBase + '/register-store-submit', { method: 'POST', body: fd });
-            if (resp && resp.ok) {
-                var rj = await resp.json();
-                if (rj && rj.shop_id) srvSid = rj.shop_id;
-                if (rj && rj.approval_token) srvTok = rj.approval_token;
+            var resp = null;
+            for (var attempt = 0; attempt < 2; attempt++) {
+                try {
+                    resp = await fetch(apiBase + '/register-store-submit', { method: 'POST', body: fd });
+                    if (resp.status >= 502 && attempt === 0) {
+                        await new Promise(function(res) { setTimeout(res, 2500); });
+                        continue;
+                    }
+                    break;
+                } catch(netErr) {
+                    if (attempt === 0) await new Promise(function(res) { setTimeout(res, 2500); });
+                }
             }
-        } catch(err) {}
 
-        newStore.shop_id = srvSid;
-        newStore.approval_token = srvTok;
-        localStorage.setItem('dm_pending_signup_' + srvSid, JSON.stringify(newStore));
+            if (resp) {
+                var rj = null;
+                try { rj = await resp.json(); } catch(je) {}
+                if (!resp.ok || (rj && rj.ok === false)) {
+                    alert((rj && rj.msg) || '⚠️ સાઇન-અપ સબમિટ કરવામાં ક્ષતિ આવી! કૃપા કરીને વિગત તપાસી ફરી પ્રયાસ કરો.');
+                    return;
+                }
+                if (rj) {
+                    if (rj.shop_id) srvSid = rj.shop_id;
+                    if (rj.approval_token) srvTok = rj.approval_token;
+                    if (rj.owner_user_id) srvUid = rj.owner_user_id;
+                    if (rj.store_name) srvStoreName = rj.store_name;
+                    if (rj.owner_name) srvOwnerName = rj.owner_name;
+                    if (rj.owner_mobile) srvOwnerMobile = rj.owner_mobile;
+                }
+            } else {
+                alert('⚠️ સર્વર સાથે કનેક્ટ થઈ શક્યું નથી! ઇન્ટરનેટ તપાસી ૧૦ સેકન્ડ પછી ફરી પ્રયાસ કરો.');
+                return;
+            }
 
-        var approvalUrl = 'https://jayminpatel1986.github.io/devanshi-apps/admin.html?action=approve&sid=' + encodeURIComponent(srvSid);
-        var waMsg = "🏪 *દેવાંશી મનસ્વી ERP — નવી દુકાન ૧૦-દિવસ ડેમો અરજી*\n" +
-            "━━━━━━━━━━━━━━━━━━\n" +
-            "🏬 *દુકાન:* " + storeName + " (" + srvSid + ")\n" +
-            "👤 *માલિક:* " + ownerName + "\n" +
-            "📱 *મોબાઈલ:* " + ownerMobile + "\n" +
-            "📍 *સ્થળ:* " + (cityTaluka || address || 'ગુજરાત') + "\n" +
-            "━━━━━━━━━━━━━━━━━━\n" +
-            "👉 *મંજૂરી આપવા માટે એડમિન પેનલ ખોલો:*\n" +
-            approvalUrl;
+            var localSignups = [];
+            try {
+                localSignups = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
+            } catch(err) { localSignups = []; }
 
-        var waUrl = "https://api.whatsapp.com/send?phone=919725721215&text=" + encodeURIComponent(waMsg);
-        renderClientWaitingPage(srvSid, storeName, ownerName, ownerMobile, cityTaluka, srvTok, waUrl);
-        try { window.open(waUrl, '_blank'); } catch(err) {}
+            if (!srvSid) {
+                var existingNums = {};
+                localSignups.forEach(function(s) {
+                    var m = (s.shop_id || '').match(/DEMO-(\d+)/i);
+                    if (m) existingNums[parseInt(m[1], 10)] = true;
+                });
+                var nextNum = 1;
+                while (existingNums[nextNum]) { nextNum++; }
+                srvSid = 'DEMO-' + ('000' + nextNum).slice(-3);
+            }
+            if (!srvTok) srvTok = Math.random().toString(36).substring(2, 10);
+
+            var todayStr = new Date().toISOString().split('T')[0];
+            var nowTs = new Date().toLocaleString('gu-IN');
+            var newStore = {
+                shop_id: srvSid,
+                store_name: srvStoreName,
+                owner_name: srvOwnerName,
+                owner_mobile: srvOwnerMobile,
+                owner_user_id: srvUid,
+                password: password,
+                partners: partnersList,
+                pref_lang: prefLang,
+                shop_type: shopType,
+                city_taluka: cityTaluka,
+                address: address,
+                pincode: pincode,
+                gstin: gstin,
+                bill_prefix: billPrefix,
+                license_status: 'PENDING_APPROVAL',
+                subscription_mode: 'DEMO',
+                demo_days: 10,
+                install_date: todayStr,
+                signup_time: nowTs,
+                approval_token: srvTok,
+                active_counters: 'F1,F2,F3,F4,F5,F6,F7,F8',
+                active_sheets: 'SETTINGS_CUSTOMIZE,UNIVERSAL_SEARCH,STAFF_ATTENDANCE_SALARY'
+            };
+
+            var sIdx = localSignups.findIndex(function(s) { return (s.shop_id || '').toUpperCase() === srvSid.toUpperCase(); });
+            if (sIdx !== -1) localSignups[sIdx] = newStore;
+            else localSignups.push(newStore);
+            localStorage.setItem('dm_local_signups_v3', JSON.stringify(localSignups));
+            localStorage.setItem('dm_pending_signup_' + srvSid, JSON.stringify(newStore));
+
+            var approvalUrl = 'https://jayminpatel1986.github.io/devanshi-apps/admin.html?action=approve&sid=' + encodeURIComponent(srvSid);
+            var waMsg = "🏪 *દેવાંશી મનસ્વી ERP — નવી દુકાન ૧૦-દિવસ ડેમો અરજી*\n" +
+                "━━━━━━━━━━━━━━━━━━\n" +
+                "🏬 *દુકાન:* " + srvStoreName + " (" + srvSid + ")\n" +
+                "👤 *માલિક:* " + srvOwnerName + "\n" +
+                "🆔 *યુઝર ID:* " + srvUid + "\n" +
+                "📱 *મોબાઈલ:* " + srvOwnerMobile + "\n" +
+                "📍 *સ્થળ:* " + (cityTaluka || address || 'ગુજરાત') + "\n" +
+                "━━━━━━━━━━━━━━━━━━\n" +
+                "👉 *મંજૂરી આપવા માટે એડમિન પેનલ ખોલો:*\n" +
+                approvalUrl;
+
+            var waUrl = "https://api.whatsapp.com/send?phone=919725721215&text=" + encodeURIComponent(waMsg);
+            renderClientWaitingPage(srvSid, srvStoreName, srvOwnerName, srvOwnerMobile, cityTaluka, srvTok, waUrl, srvUid);
+            try { window.open(waUrl, '_blank'); } catch(err) {}
+        } finally {
+            window.__dmSignupSubmitting = false;
+            if (subBtn) {
+                subBtn.disabled = false;
+                if (subBtn.tagName === 'INPUT') subBtn.value = origBtnTxt;
+                else subBtn.innerHTML = origBtnTxt;
+            }
+        }
     })();
     return false;
 }
 
-function renderClientWaitingPage(sid, storeName, ownerName, ownerMobile, cityTaluka, token, waUrl) {
+function renderClientWaitingPage(sid, storeName, ownerName, ownerMobile, cityTaluka, token, waUrl, ownerUserId) {
     document.getElementById('spa_login_view').style.display = 'none';
     document.getElementById('spa_erp_view').style.display = 'none';
     document.getElementById('spa_aux_view').style.display = 'block';
+    var dispUid = ownerUserId || ownerMobile || sid;
 
     var waitingHtml = '<div style="font-family:\'Noto Sans Gujarati\',\'Segoe UI\',sans-serif; background:#0b1528; color:#f8fafc; min-height:85vh; display:flex; align-items:center; justify-content:center; padding:15px; box-sizing:border-box;">' +
         '<div style="background:#1e293b; border:2px solid #0284c7; border-radius:14px; max-width:520px; width:100%; padding:24px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,0.6);">' +
@@ -3634,11 +3890,12 @@ function renderClientWaitingPage(sid, storeName, ownerName, ownerMobile, cityTal
             '<p style="color:#94a3b8; font-size:13px; margin:0 0 16px 0;">જયમીનભાઈ (સુપર એડમિન) દ્વારા મંજૂરી મળતાં જ આપનું સોફ્ટવેર આપોઆપ શરૂ થશે.</p>' +
 
             '<div style="background:#0f172a; border-radius:8px; padding:12px 14px; margin-bottom:16px; text-align:left; font-size:13px;">' +
-                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>દુકાનનું નામ:</span><b style="color:#fde047;">' + storeName + '</b></div>' +
-                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>Shop ID:</span><span style="background:#0369a1; color:#e0f2fe; padding:2px 8px; border-radius:4px; font-weight:700;">' + sid + '</span></div>' +
-                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>માલિકનું નામ:</span><b>' + ownerName + '</b></div>' +
-                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>મોબાઈલ નંબર:</span><b>' + ownerMobile + '</b></div>' +
-                '<div style="display:flex; justify-content:space-between; padding:6px 0;"><span>ગામ/શહેર:</span><b>' + (cityTaluka || 'ગુજરાત') + '</b></div>' +
+                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>દુકાનનું નામ:</span><b style="color:#fde047;">' + _escSignupHtml(storeName) + '</b></div>' +
+                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>યુઝર ID (લૉગિન ID):</span><span style="background:#166534; color:#dcfce7; padding:2px 8px; border-radius:4px; font-weight:700;">' + _escSignupHtml(dispUid) + '</span></div>' +
+                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>દુકાન કોડ (Shop Code):</span><span style="background:#0369a1; color:#e0f2fe; padding:2px 8px; border-radius:4px; font-weight:700;">' + _escSignupHtml(sid) + '</span></div>' +
+                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>માલિકનું નામ:</span><b>' + _escSignupHtml(ownerName) + '</b></div>' +
+                '<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #334155;"><span>મોબાઈલ નંબર:</span><b>' + _escSignupHtml(ownerMobile) + '</b></div>' +
+                '<div style="display:flex; justify-content:space-between; padding:6px 0;"><span>ગામ/શહેર:</span><b>' + _escSignupHtml(cityTaluka || 'ગુજરાત') + '</b></div>' +
             '</div>' +
 
             '<div style="background:#0284c722; border:1px solid #0284c7; border-radius:8px; padding:12px; font-size:13px; color:#bae6fd; line-height:1.5; margin-bottom:14px;">' +
@@ -3687,8 +3944,9 @@ function checkCurrentApproval(sid, token) {
         var sp = document.getElementById('waiting_spin'); if (sp) sp.style.display = 'none';
         var txt = document.getElementById('waiting_status_text');
         if (txt) txt.innerHTML = '<span style="color:#4ade80; font-size:16px;">🎉 અભિનંદન! જયમીનભાઈ દ્વારા આપની દુકાન મંજૂર થઈ ગઈ છે!<br>સોફ્ટવેર શરૂ થઈ રહ્યું છે...</span>';
+        var redirUid = (sRec && sRec.owner_user_id) || localStorage.getItem('dm_owner_uid_' + sid) || sid;
         setTimeout(function() {
-            window.location.href = 'https://jayminpatel1986.github.io/devanshi-apps/?action=login&shop_id=' + encodeURIComponent(sid);
+            window.location.href = 'https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=' + encodeURIComponent(redirUid) + '&shop_id=' + encodeURIComponent(sid);
         }, 1500);
         return;
     }
@@ -3807,8 +4065,9 @@ async function confirmShopApproval(sid, token) {
         "⏳ *ડેમો વેલિડિટી:* ૧૦ દિવસ (સંપૂર્ણ ૧૦૦% સુવિધાઓ)\n" +
         "━━━━━━━━━━━━━━━━━━\n" +
         "🔑 *આપની લૉગિન વિગતો:*\n" +
-        "🌐 *લૉગિન લિંક:* https://jayminpatel1986.github.io/devanshi-apps/?action=login&shop_id=" + encodeURIComponent(sid) + "\n" +
-        "👤 *યુઝર ID:* " + oUid + "\n" +
+        "🌐 *લૉગિન લિંક:* https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=" + encodeURIComponent(oUid) + "&shop_id=" + encodeURIComponent(sid) + "\n" +
+        "🆔 *યુઝર ID (લૉગિન ID):* " + oUid + "\n" +
+        "🏬 *દુકાન કોડ (Shop Code):* " + sid + "\n" +
         "━━━━━━━━━━━━━━━━━━\n" +
         "👑 *સુપર એડમિન સપોર્ટ:* જયમીનભાઈ પટેલ (9725721215)";
 
@@ -3934,11 +4193,19 @@ function navigateSpa(urlStr, optMsg, isBack) {
     window.__ACTIVE_COUNTER_MODE__ = mode;
     window.__LAST_ERP_URL__ = '/?sheet=' + sheet + (mode ? '&mode=' + mode : '');
     localStorage.setItem('devanshi_last_erp_url', window.__LAST_ERP_URL__);
+    try {
+        if (sessionStorage.getItem('devanshi_session_active') === '1' || localStorage.getItem('devanshi_logged_in_standalone') === '1') {
+            window.history.replaceState(null, '', window.location.pathname + window.__LAST_ERP_URL__.substring(1));
+        }
+    } catch(he) {}
 
     document.getElementById('spa_login_view').style.display = 'none';
     document.getElementById('spa_aux_view').style.display = 'none';
     document.getElementById('spa_erp_view').style.display = 'block';
 
+    if (!window.__ACTIVE_SHOP_ID__) {
+        window.__ACTIVE_SHOP_ID__ = (sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id') || 'MANSHVI').toUpperCase();
+    }
     var isMns = (window.__ACTIVE_SHOP_ID__ === 'MANSHVI');
     var isDev = (window.__ACTIVE_SHOP_ID__ === 'DEVANSHI');
 
@@ -3946,11 +4213,11 @@ function navigateSpa(urlStr, optMsg, isBack) {
     var curShopRec = null;
     if (!isMns && !isDev) {
         var localS = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
-        curShopRec = localS.find(function(s) { return s.shop_id === window.__ACTIVE_SHOP_ID__; });
+        curShopRec = localS.find(function(s) { return (s.shop_id || '').toUpperCase() === window.__ACTIVE_SHOP_ID__; });
     }
-    var mySName = isMns ? 'મનસ્વી મોબાઇલ (MANSHVI)' : (isDev ? 'દેવાંશી મોબાઇલ (DEVANSHI)' : ((curShopRec && curShopRec.store_name) || localStorage.getItem('dm_custom_sname_' + window.__ACTIVE_SHOP_ID__) || window.__ACTIVE_STORE_NAME__ || window.__ACTIVE_SHOP_ID__));
-    var myOwner = isMns ? 'જયમીનભાઈ પટેલ' : (isDev ? 'જયમીનભાઈ પટેલ' : ((curShopRec && curShopRec.owner_name) || (curShopRec && curShopRec.owner_user_id) || 'ઓનર'));
-    var myUid = (curShopRec && curShopRec.owner_user_id) || localStorage.getItem('dm_active_user_id') || window.__ACTIVE_USER_ID__ || 'owner';
+    var mySName = isMns ? 'મનસ્વી મોબાઇલ (MANSHVI)' : (isDev ? 'દેવાંશી મોબાઇલ (DEVANSHI)' : (window.__ACTIVE_STORE_NAME__ || localStorage.getItem('dm_custom_sname_' + window.__ACTIVE_SHOP_ID__) || (curShopRec && curShopRec.store_name) || window.__ACTIVE_SHOP_ID__));
+    var myOwner = isMns ? 'જયમીનભાઈ પટેલ' : (isDev ? 'જયમીનભાઈ પટેલ' : (window.__ACTIVE_OWNER_NAME__ || localStorage.getItem('dm_custom_owner_' + window.__ACTIVE_SHOP_ID__) || (curShopRec && curShopRec.owner_name) || (curShopRec && curShopRec.owner_user_id) || 'ઓનર'));
+    var myUid = window.__ACTIVE_USER_ID__ || sessionStorage.getItem('dm_active_user_id') || localStorage.getItem('dm_active_user_id') || (curShopRec && curShopRec.owner_user_id) || 'owner';
 
     // Hide top clutter in ERP view
     var spaTop = document.getElementById('spa_erp_top_inner');
@@ -4011,13 +4278,16 @@ function navigateSpa(urlStr, optMsg, isBack) {
     if (isGateway) {
         var gS = document.getElementById('gw_title_shop'); if (gS) gS.innerText = '🏪 ' + mySName;
         var gO = document.getElementById('gw_sub_owner'); if (gO) gO.innerHTML = 'ઓનર: <b>' + myOwner + '</b> | Shop ID: <b>' + window.__ACTIVE_SHOP_ID__ + '</b> | 🟢 લાઈવ સિસ્ટમ સક્રિય';
-        var myG = JSON.parse(localStorage.getItem('dm_galla_' + window.__ACTIVE_SHOP_ID__) || '{"bank":0,"acc":0,"rech":0,"extra":0,"gift":0,"do":0,"bill":0}');
+        var myG = JSON.parse(localStorage.getItem('dm_galla_' + window.__ACTIVE_SHOP_ID__) || localStorage.getItem('devanshi_galla_' + window.__ACTIVE_SHOP_ID__) || '{"bank":0,"acc":0,"rech":0,"extra":0,"gift":0,"do":0,"bill":0}');
         var e1 = document.getElementById('gw_val_g1'); if (e1) e1.innerText = '₹' + Number(myG.bank || 0).toLocaleString('en-IN');
         var e2 = document.getElementById('gw_val_g2'); if (e2) e2.innerText = '₹' + Number(myG.acc || 0).toLocaleString('en-IN');
         var e3 = document.getElementById('gw_val_g3'); if (e3) e3.innerText = '₹' + Number(myG.rech || 0).toLocaleString('en-IN');
         var e4 = document.getElementById('gw_val_g4'); if (e4) e4.innerText = '₹' + Number(myG.extra || 0).toLocaleString('en-IN');
         var eg = document.getElementById('gw_val_gift'); if (eg) eg.innerText = '₹' + Number(myG.gift || 0).toLocaleString('en-IN');
         var ed = document.getElementById('gw_val_do_bill'); if (ed) ed.innerText = 'DO: ' + (myG.do || 0) + ' | બિલ: ' + (myG.bill || 0);
+        if (typeof window.refreshShopLiveStateFromServer === 'function') {
+            window.refreshShopLiveStateFromServer(window.__ACTIVE_SHOP_ID__);
+        }
     } else {
         // In counter mode, hide clutter banners so table/form has maximum vertical screen space
         document.querySelectorAll('#spa_erp_sheet_body .counter-promo-banner, #spa_erp_sheet_body .f-counters-grid, #spa_erp_sheet_body .mode-banner').forEach(function(el) {
@@ -4087,22 +4357,41 @@ window.addEventListener('DOMContentLoaded', function() {
 
     // 🔒 સત્તાવાર નિયમ: જ્યારે પણ યુઝર સોફ્ટવેર ખોલે અથવા ડેસ્કટોપ આઇકોન પર ક્લિક કરે,
     // અથવા લૉગિન એક્શન હોય, અથવા સત્ર નવું હોય — પ્રથમ ઓરિજિનલ ૪-રોલ લૉગિન સ્ક્રીન જ ખુલશે!
-    if (!sheetParam || actParam === 'login' || sessionStorage.getItem('devanshi_session_active') !== '1') {
+    var hasActiveSess = (sessionStorage.getItem('devanshi_session_active') === '1' || (localStorage.getItem('devanshi_logged_in_standalone') === '1' && !!(sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id'))));
+    if (!sheetParam || actParam === 'login' || !hasActiveSess) {
         sessionStorage.removeItem('devanshi_session_active');
+        if (actParam === 'login') {
+            sessionStorage.removeItem('dm_active_shop_id');
+        }
         var vErp = document.getElementById('spa_erp_view'); if (vErp) vErp.style.display = 'none';
         var vAux = document.getElementById('spa_aux_view'); if (vAux) vAux.style.display = 'none';
         var vLog = document.getElementById('spa_login_view'); if (vLog) vLog.style.display = 'block';
+        var preUid = urlParams.get('uid') || urlParams.get('user_id');
         var preShop = urlParams.get('shop_id') || urlParams.get('shop');
-        if (preShop) {
-            var sInp = document.getElementById('inp-shop');
-            if (sInp) sInp.value = preShop.trim().toUpperCase();
+        var sInp = document.getElementById('inp-shop');
+        if (sInp) {
+            if (preUid) sInp.value = preUid.trim();
+            else if (preShop) sInp.value = preShop.trim();
         }
         window.scrollTo(0, 0);
         return;
     }
 
+    sessionStorage.setItem('devanshi_session_active', '1');
     if (!window.__ACTIVE_SHOP_ID__) {
-        window.__ACTIVE_SHOP_ID__ = localStorage.getItem('dm_active_shop_id') || 'MANSHVI';
+        window.__ACTIVE_SHOP_ID__ = (sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id') || 'MANSHVI').toUpperCase();
+    }
+    if (!window.__ACTIVE_USER_ID__) {
+        window.__ACTIVE_USER_ID__ = sessionStorage.getItem('dm_active_user_id') || localStorage.getItem('dm_active_user_id') || '';
+    }
+    if (!window.__ACTIVE_USER_ROLE__) {
+        window.__ACTIVE_USER_ROLE__ = sessionStorage.getItem('dm_active_user_role') || localStorage.getItem('dm_active_user_role') || 'OWNER';
+    }
+    if (!window.__ACTIVE_STORE_NAME__) {
+        window.__ACTIVE_STORE_NAME__ = localStorage.getItem('dm_custom_sname_' + window.__ACTIVE_SHOP_ID__) || '';
+    }
+    if (!window.__ACTIVE_OWNER_NAME__) {
+        window.__ACTIVE_OWNER_NAME__ = localStorage.getItem('dm_custom_owner_' + window.__ACTIVE_SHOP_ID__) || '';
     }
 
     if (subParam === 'mobile-scan') {
@@ -4116,6 +4405,9 @@ window.addEventListener('DOMContentLoaded', function() {
 
     var targetUrl = '/?sheet=' + sheetParam + (modeParam ? ('&mode=' + modeParam) : '');
     navigateSpa(targetUrl);
+    if (typeof window.refreshShopLiveStateFromServer === 'function') {
+        setTimeout(function() { window.refreshShopLiveStateFromServer(window.__ACTIVE_SHOP_ID__); }, 120);
+    }
 });
 
 // 🛡️ Watchdog: Ensure page can NEVER be blank (#e2e8f0)!
@@ -4828,16 +5120,20 @@ document.addEventListener('submit', function(e) {
     }
   }, true);
 
-  // 5. Background Render Cloud Sync when saving any counter form on GitHub Pages
+  // 5. Background Render Cloud Sync when saving any counter form on GitHub Pages (skip if payment engine already sent)
   document.addEventListener('submit', function(e) {
     var form = e.target;
     if (!form || !form.getAttribute) return;
+    if (form.dataset && form.dataset.dmSentByEngine === '1') {
+      delete form.dataset.dmSentByEngine;
+      return;
+    }
     var act = form.getAttribute('action') || '';
     if (!act || act === '/' || act.indexOf('search') !== -1) return;
     if (act.charAt(0) === '/' && window.location.hostname.indexOf('github.io') !== -1) {
       try {
         var fd = new FormData(form);
-        fd.append('active_shop_id', window.__ACTIVE_SHOP_ID__ || 'MANSHVI');
+        fd.append('active_shop_id', window.__ACTIVE_SHOP_ID__ || sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id') || 'MANSHVI');
         fetch(RENDER_BASE + act, { method: 'POST', body: fd }).catch(function(){});
       } catch(err) {}
     }
