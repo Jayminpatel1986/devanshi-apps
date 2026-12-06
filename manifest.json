@@ -19,17 +19,7 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "App_Icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "App_Icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
     }
   ],
-  "version": "24/11/2026.001"
+  "version": "06/12/2026.001"
 }

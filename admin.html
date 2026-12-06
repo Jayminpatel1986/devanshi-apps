@@ -74,6 +74,8 @@
             if (method === 'GET') {
                 var qs = new URLSearchParams(fd).toString();
                 targetUrl += (targetUrl.indexOf('?') === -1 ? '?' : '&') + qs;
+                window.open(targetUrl, '_blank');
+                return;
             }
             fetch(targetUrl, fetchOpts).then(function(r) {
                 if (r.ok) {
@@ -85,6 +87,17 @@
             }).catch(function(err) {
                 alert('⚠️ Render સર્વર સાથે કનેક્ટ થઈ શક્યું નથી: ' + err.message);
             });
+        }
+    }, true);
+    // Auto-route backend-only <a href="/..."> links in Super Admin to Render when hosted on GitHub Pages
+    document.addEventListener('click', function(e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        var href = a.getAttribute('href') || '';
+        var isCloudOrApk = (window.location.protocol === 'file:' || window.location.hostname.indexOf('github.io') !== -1);
+        if (isCloudOrApk && href.startsWith('/')) {
+            e.preventDefault();
+            window.open(window.ADMIN_API_BASE + href, '_blank');
         }
     }, true);
     </script></head>
@@ -211,7 +224,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
                 body: JSON.stringify({ message: 'WhatsApp 1-Click Approve: ' + shopId, content: b64Content, sha: data.sha })
             });
             
-            var directLoginUrl = 'https://jayminpatel1986.github.io/devanshi-apps/client-erp.html?shop=' + shopId + '&uid=' + (currentData.owner_user_id || 'owner');
+            var directLoginUrl = 'https://jayminpatel1986.github.io/devanshi-apps/?action=login&shop_id=' + encodeURIComponent(shopId);
             var waReply = '🎉 *અભિનંદન ' + currentData.owner_name + '!*\n\nતમારી દુકાન *' + currentData.store_name + '* નું દેવાંશી મોબાઈલ સોફ્ટવેર ૧૦ દિવસના ફ્રી ડેમો માટે મંજૂર (Active) થઈ ગયું છે!\n\n👇 *તમારું સોફ્ટવેર શરૂ કરવા અહીં ક્લિક કરો:*\n' + directLoginUrl + '\n\nસહયોગ માટે સંપર્ક: જયમીનભાઈ પટેલ (9725721215)';
             
             actionBox.style.borderColor = '#22c55e';
@@ -257,10 +270,10 @@ async function handleWhatsAppDirectAction(act, shopId) {
         <span style="font-weight:900; color:#38bdf8; font-size:13px;">સુપર એડમિન કંટ્રોલ હબ (જયમીનભાઈ: 9725721215)</span>
     </div>
     <div style="display:flex; gap:8px;">
-        <a href="jaymin-sample-erp.html" style="background:#7c3aed; color:white; border:1px solid #c084fc; padding:5px 12px; border-radius:5px; font-weight:bold; font-size:11.5px; text-decoration:none;">
+        <a href="index.html?action=login" style="background:#7c3aed; color:white; border:1px solid #c084fc; padding:5px 12px; border-radius:5px; font-weight:bold; font-size:11.5px; text-decoration:none;">
             👑 સેમ્પલ ERP ખોલો
         </a>
-        <a href="index.html" style="background:#0284c7; color:white; border:1px solid #38bdf8; padding:5px 12px; border-radius:5px; font-weight:bold; font-size:11.5px; text-decoration:none;">
+        <a href="download.html" style="background:#0284c7; color:white; border:1px solid #38bdf8; padding:5px 12px; border-radius:5px; font-weight:bold; font-size:11.5px; text-decoration:none;">
             🌐 3-in-1 પબ્લિક હબ
         </a>
     </div>
@@ -270,7 +283,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
         <!-- હેડર બાર -->
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #dc2626; padding-bottom:10px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
             <div>
-                <h2 style="margin:0; color:#991b1b;">👑 દેવાંશી મનસ્વી સોફ્ટવેર - સુપર એડમિન કંટ્રોલ હબ (જયમીનભાઈ: 9725721215) <span style="background:#16a34a; color:white; padding:3px 9px; border-radius:5px; font-size:12px; vertical-align:middle;">📌 વર્ઝન: <span class="live-erp-version">24/11/2026.001</span> (કાયમી એક્ટિવ)</span></h2>
+                <h2 style="margin:0; color:#991b1b;">👑 દેવાંશી મનસ્વી સોફ્ટવેર - સુપર એડમિન કંટ્રોલ હબ (જયમીનભાઈ: 9725721215) <span style="background:#16a34a; color:white; padding:3px 9px; border-radius:5px; font-size:12px; vertical-align:middle;">📌 વર્ઝન: <span class="live-erp-version">06/12/2026.001</span> (કાયમી એક્ટિવ)</span></h2>
                 <script>
                     try {
                         localStorage.setItem('JAYMIN_PERMANENT_ADMIN_DEVICE', 'JAYMIN_9725721215_MASTER');
@@ -280,9 +293,9 @@ async function handleWhatsAppDirectAction(act, shopId) {
                     } catch(e) {}
                 </script>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-                    <a href="jaymin-sample-erp.html?shop=DEVANSHI" style="background:linear-gradient(135deg,#0f2043,#1e3a8a); color:#fde047; border:1.5px solid #fde047; padding:4px 10px; border-radius:5px; text-decoration:none; font-weight:900; font-size:11.5px;">👑 ૧-ક્લિક: દેવાંશી (ફ્રેન્ચાઇઝી લાઇફટાઇમ સેમ્પલ) ખોલો</a>
-                    <a href="jaymin-sample-erp.html?shop=MANSHVI" style="background:linear-gradient(135deg,#78350f,#92400e); color:#fef08a; border:1.5px solid #fde047; padding:4px 10px; border-radius:5px; text-decoration:none; font-weight:900; font-size:11.5px;">🏪 ૧-ક્લિક: મનસ્વી (રિટેલ લાઇફટાઇમ સેમ્પલ) ખોલો</a>
-                    <a href="index.html" target="_blank" style="background:linear-gradient(135deg,#15803d,#166534); color:white; border:1.5px solid #86efac; padding:4px 10px; border-radius:5px; text-decoration:none; font-weight:900; font-size:11.5px;">🌐 3-in-1 ડાયરેક્ટ ડાઉનલોડ લિંક (/download)</a>
+                    <a href="index.html?action=login&shop_id=DEVANSHI" style="background:linear-gradient(135deg,#0f2043,#1e3a8a); color:#fde047; border:1.5px solid #fde047; padding:4px 10px; border-radius:5px; text-decoration:none; font-weight:900; font-size:11.5px;">👑 ૧-ક્લિક: દેવાંશી (ફ્રેન્ચાઇઝી લાઇફટાઇમ સેમ્પલ) ખોલો</a>
+                    <a href="index.html?action=login&shop_id=MANSHVI" style="background:linear-gradient(135deg,#78350f,#92400e); color:#fef08a; border:1.5px solid #fde047; padding:4px 10px; border-radius:5px; text-decoration:none; font-weight:900; font-size:11.5px;">🏪 ૧-ક્લિક: મનસ્વી (રિટેલ લાઇફટાઇમ સેમ્પલ) ખોલો</a>
+                    <a href="download.html" target="_blank" style="background:linear-gradient(135deg,#15803d,#166534); color:white; border:1.5px solid #86efac; padding:4px 10px; border-radius:5px; text-decoration:none; font-weight:900; font-size:11.5px;">🌐 3-in-1 ડાયરેક્ટ ડાઉનલોડ લિંક (/download)</a>
                 </div>
                 <div style="font-size:11.5px; color:#0369a1; font-weight:bold; margin-top:3px;">👥 હાલ ઓનલાઈન એક્ટિવ યુઝર્સ અને લાઈવ સ્ક્રીન મોનિટર: હાલ ૧ એક્ટિવ સેશન (જયમીનભાઈ - માસ્ટર ટર્મિનલ)</div>
             </div>
@@ -293,11 +306,11 @@ async function handleWhatsAppDirectAction(act, shopId) {
                     <span style="font-weight:800; color:#15803d; font-size:11.5px;">૧. એપ્રુવલ PIN:</span>
                     <input type="text" name="new_admin_pin" value="" placeholder="નવો PIN" title="મોબાઈલ 2FA એપ્રુવલ PIN" style="width:55px; padding:3px 5px; font-weight:bold; border:1.5px solid #16a34a;">
                     <span style="font-weight:800; color:#6b21a8; font-size:11.5px;">૨. ગુપ્ત પાસવર્ડ (ફોન બંધ હોય ત્યારે):</span>
-                    <input type="text" name="new_master_passphrase" value="Jaymin#HQ@972572" title="ફોન બંધ કે ખરાબ હોય ત્યારે ખોલવાનો તમારો ગુપ્ત પાસવર્ડ" placeholder="ગુપ્ત પાસવર્ડ" style="width:135px; padding:3px 6px; font-weight:bold; color:#6b21a8; border:1.5px solid #9333ea;">
+                    <input type="text" name="new_master_passphrase" value="" title="ફોન બંધ કે ખરાબ હોય ત્યારે ખોલવાનો તમારો ગુપ્ત પાસવર્ડ" placeholder="ગુપ્ત પાસવર્ડ" style="width:135px; padding:3px 6px; font-weight:bold; color:#6b21a8; border:1.5px solid #9333ea;">
                     <button type="submit" style="background:#ca8a04; color:white; border:none; padding:4px 10px; border-radius:4px; font-weight:bold; cursor:pointer;">💾 સાચવો</button>
                 </form>
                 <a href="index.html?action=login" style="background:#dc2626; color:white; padding:7px 12px; border-radius:4px; text-decoration:none; font-weight:bold;">🔒 લૉગિન પેજ</a>
-                <a href="jaymin-sample-erp.html" onclick="var lu=localStorage.getItem('devanshi_last_erp_url'); if(lu){window.location.href=lu; return false;}" style="background:#0f2043; color:white; padding:7px 12px; border-radius:4px; text-decoration:none; font-weight:bold;">⬅️ મુખ્ય ERP પર પાછા જાઓ</a>
+                <a href="index.html?action=login" style="background:#0f2043; color:white; padding:7px 12px; border-radius:4px; text-decoration:none; font-weight:bold;">⬅️ મુખ્ય ERP પર પાછા જાઓ</a>
             </div>
         </div>
 
@@ -344,8 +357,8 @@ async function handleWhatsAppDirectAction(act, shopId) {
                 <h4 style="margin:0; color:#fde047; font-size:14px;">📡 લાઈવ ડિવાઇસ, બ્રાન્ડ/મોડેલ, હાર્ડવેર ID/IMEI અને GPS લોકેશન રડાર (Signup & Login Telemetry)</h4>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button type="button" onclick="shareWhatsAppSmartLinkFromAdmin()" style="background:#25D366; color:#0f172a; border:2px solid #fde047; padding:5px 14px; border-radius:5px; font-weight:900; font-size:12px; cursor:pointer;">📲 ૧-ક્લિક: WhatsApp પર દુકાનદારને 3-in-1 સોફ્ટવેર લિંક મોકલો</button>
-                    <a href="index.html" target="_blank" style="background:#16a34a; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">🌐 3-in-1 ડાઉનલોડ હબ ખોલો (/download)</a>
-                    <a href="/download-file/Devanshi_ERP.apk" style="background:#0284c7; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">📱 ડાયરેક્ટ .APK ડાઉનલોડ</a>
+                    <a href="download.html" target="_blank" style="background:#16a34a; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">🌐 3-in-1 ડાઉનલોડ હબ ખોલો (/download)</a>
+                    <a href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_ERP.apk" style="background:#0284c7; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">📱 ડાયરેક્ટ .APK ડાઉનલોડ</a>
                 </div>
             </div>
             <div style="max-height:175px; overflow-y:auto;">
@@ -380,7 +393,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
                     </div>
                 </div>
                 <span style="background:#16a34a; color:white; padding:5px 12px; border-radius:4px; font-weight:900; font-size:12.5px; border:2px solid #fde047;">
-                    📌 હાલનું માસ્ટર લાઈવ વર્ઝન: <span class="live-erp-version">24/11/2026.001</span>
+                    📌 હાલનું માસ્ટર લાઈવ વર્ઝન: <span class="live-erp-version">06/12/2026.001</span>
                 </span>
             </div>
 
@@ -763,7 +776,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
                 </tr>
                 
         <tr>
-            <td><b>MANSHVI</b><br><span style="font-size:10px; color:#64748b;">RETAIL_STANDALONE</span><br><span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:800; border:1px solid #16a34a;">📌 <span class="live-erp-version">24/11/2026.001</span> ✅ લેટેસ્ટ</span><br><span style="background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:4px; font-weight:800; font-size:10px; border:1px solid #16a34a; display:inline-block; margin-top:3px;" title="લાઇવ કનેક્ટેડ: 2026-11-06 14:41:14 | ડિવાઇસ: Desktop/Laptop">🟢 લાઈવ (SMART_TERMINAL (F2))</span></td>
+            <td><b>MANSHVI</b><br><span style="font-size:10px; color:#64748b;">RETAIL_STANDALONE</span><br><span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:800; border:1px solid #16a34a;">📌 <span class="live-erp-version">06/12/2026.001</span> ✅ લેટેસ્ટ</span><br><span style="background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:4px; font-weight:800; font-size:10px; border:1px solid #16a34a; display:inline-block; margin-top:3px;" title="લાઇવ કનેક્ટેડ: 2026-11-06 14:41:14 | ડિવાઇસ: Desktop/Laptop">🟢 લાઈવ (SMART_TERMINAL (F2))</span></td>
             <td><b>મનસ્વી સોફ્ટવેર (રિટેલ સ્ટોર મોડ - લાઇફટાઇમ)</b><div style="font-size:10px; text-align:left; background:#f8fafc; padding:3px 5px; border-radius:4px; border:1px solid #cbd5e1; margin-top:3px; line-height:1.35;"><b>🚀 સાઇન-અપ:</b> Desktop/Mobile ()<br><b>🟢 છેલ્લે ચાલુ:</b> Desktop/Laptop (2026-11-06 14:41:14)<br><b>🔴 છેલ્લે બંધ:</b> હાલ ચાલુ</div></td>
             <td style="color:#0284c7; font-weight:bold;">9725721215</td>
             <td>manshvi<br><span style="color:#16a34a; font-weight:bold;">PW: ••••</span></td>
@@ -822,7 +835,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
         </tr>
         
         <tr>
-            <td><b>DEVANSHI</b><br><span style="font-size:10px; color:#64748b;">FRANCHISE_HO</span><br><span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:800; border:1px solid #16a34a;">📌 <span class="live-erp-version">24/11/2026.001</span> ✅ લેટેસ્ટ</span><br><span style="background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:4px; font-weight:800; font-size:10px; border:1px solid #16a34a; display:inline-block; margin-top:3px;" title="લાઇવ કનેક્ટેડ: 2026-11-06 14:15:41 | ડિવાઇસ: Desktop/Laptop">🟢 લાઈવ (SMART_TERMINAL (F2))</span></td>
+            <td><b>DEVANSHI</b><br><span style="font-size:10px; color:#64748b;">FRANCHISE_HO</span><br><span style="background:#dcfce7; color:#166534; padding:1px 6px; border-radius:3px; font-size:10px; font-weight:800; border:1px solid #16a34a;">📌 <span class="live-erp-version">06/12/2026.001</span> ✅ લેટેસ્ટ</span><br><span style="background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:4px; font-weight:800; font-size:10px; border:1px solid #16a34a; display:inline-block; margin-top:3px;" title="લાઇવ કનેક્ટેડ: 2026-11-06 14:15:41 | ડિવાઇસ: Desktop/Laptop">🟢 લાઈવ (SMART_TERMINAL (F2))</span></td>
             <td><b>દેવાંશી સોફ્ટવેર (ફ્રેન્ચાઇઝી મોડ - લાઇફટાઇમ)</b><div style="font-size:10px; text-align:left; background:#f8fafc; padding:3px 5px; border-radius:4px; border:1px solid #cbd5e1; margin-top:3px; line-height:1.35;"><b>🚀 સાઇન-અપ:</b> Desktop/Mobile ()<br><b>🟢 છેલ્લે ચાલુ:</b> Desktop/Laptop (2026-11-06 14:15:41)<br><b>🔴 છેલ્લે બંધ:</b> હાલ ચાલુ</div></td>
             <td style="color:#0284c7; font-weight:bold;">9725721215</td>
             <td>devanshi<br><span style="color:#16a34a; font-weight:bold;">PW: ••••</span></td>
@@ -895,25 +908,25 @@ async function handleWhatsAppDirectAction(act, shopId) {
                     </div>
                 </div>
                 <span id="qr_hub_top_badge" style="background:#15803d; color:#fde047; padding:4px 12px; border-radius:4px; font-size:11.5px; font-weight:bold; border:1px solid #86efac;">
-                    🔄 4G/5G ક્લાઉડ & LAN IP: 192.168.31.11:8000
+                    🌐 4G/5G યુનિવર્સલ ક્લાઉડ પોર્ટલ: jayminpatel1986.github.io/devanshi-apps
                 </span>
             </div>
             <div style="display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; background:rgba(255,255,255,0.06); padding:14px; border-radius:8px; border:1px solid rgba(56,189,248,0.3);">
                 <div style="background:white; padding:10px; border-radius:8px; text-align:center; min-width:170px;">
-                    <img id="mobile_login_qr_img" src="/api/qr-svg?size=170&data=http%3A%2F%2F192.168.31.11%3A8000%2Flogin" alt="Mobile QR Login" style="width:170px; height:170px; display:block; margin:auto;" onerror="this.onerror=null; this.style.display='none'; document.getElementById('qr_canvas_fallback').style.display='block';">
+                    <img id="mobile_login_qr_img" src="https://devanshi-mansvi-erp.onrender.com/api/qr-svg?size=170&data=https%3A%2F%2Fjayminpatel1986.github.io%2Fdevanshi-apps%2F%3Faction%3Dlogin" alt="Mobile QR Login" style="width:170px; height:170px; display:block; margin:auto;" onerror="this.onerror=null; this.style.display='none'; document.getElementById('qr_canvas_fallback').style.display='block';">
                     <canvas id="qr_canvas_fallback" width="170" height="170" style="display:none; margin:auto;"></canvas>
                     <div id="qr_scan_caption" style="font-size:11px; color:#0f172a; font-weight:800; margin-top:5px;">📷 મોબાઈલ કેમેરાથી સ્કેન કરો</div>
                 </div>
                 <div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
                         <button type="button" onclick="switchAdminQrMode('CLOUD')" style="background:#15803d; color:white; border:1px solid #86efac; padding:6px 12px; border-radius:5px; font-size:11.5px; font-weight:bold; cursor:pointer;">🌐 ૧. 4G/5G યુનિવર્સલ QR (Wi-Fi વગર મોબાઈલ નેટ પર)</button>
-                        <button type="button" onclick="switchAdminQrMode('LAN')" style="background:#0284c7; color:white; border:1px solid #38bdf8; padding:6px 12px; border-radius:5px; font-size:11.5px; font-weight:bold; cursor:pointer;">📶 ૨. લોકલ Wi-Fi / LAN QR (192.168.31.11:8000)</button>
+                        <button type="button" onclick="switchAdminQrMode('LAN')" style="background:#0284c7; color:white; border:1px solid #38bdf8; padding:6px 12px; border-radius:5px; font-size:11.5px; font-weight:bold; cursor:pointer;">📶 ૨. લોકલ Wi-Fi / LAN QR</button>
                         <button type="button" onclick="switchAdminQrMode('SUPER_ADMIN')" style="background:#ca8a04; color:white; border:1px solid #fde047; padding:6px 12px; border-radius:5px; font-size:11.5px; font-weight:bold; cursor:pointer;">👑 ૩. જયમીનભાઈ ડાયરેક્ટ સુપર એડમિન QR</button>
                     </div>
                     <div style="margin-bottom:8px;">
                         <b id="mob_url_mode_lbl" style="color:#fde047; font-size:12.5px;">સક્રિય મોબાઈલ લૉગિન લિંક (QR કોડમાં સેટ થયેલ):</b>
                         <div style="display:flex; gap:6px; margin-top:4px; align-items:center;">
-                            <input type="text" id="mob_url_display" value="http://192.168.31.11:8000/login" readonly style="flex:1; padding:8px 12px; font-size:13.5px; font-weight:bold; color:#38bdf8; background:#1e293b; border:1px solid #38bdf8; border-radius:4px;">
+                            <input type="text" id="mob_url_display" value="https://jayminpatel1986.github.io/devanshi-apps/?action=login" readonly style="flex:1; padding:8px 12px; font-size:13.5px; font-weight:bold; color:#38bdf8; background:#1e293b; border:1px solid #38bdf8; border-radius:4px;">
                             <button type="button" onclick="copyMobileUrl()" style="background:#0284c7; color:white; border:none; padding:8px 14px; border-radius:4px; font-weight:bold; cursor:pointer;">📋 લિંક કોપી કરો</button>
                         </div>
                     </div>
@@ -1205,7 +1218,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
             });
         }
 
-        var _adminQrInfo = {"cloud_url": "", "lan_url": "http://192.168.31.11:8000/login", "best_url": "http://192.168.31.11:8000/login", "cloud_base": "", "lan_base": "http://192.168.31.11:8000"};
+        var _adminQrInfo = {"cloud_url": "https://jayminpatel1986.github.io/devanshi-apps/?action=login", "lan_url": "https://devanshi-mansvi-erp.onrender.com/login", "best_url": "https://jayminpatel1986.github.io/devanshi-apps/?action=login", "cloud_base": "https://devanshi-mansvi-erp.onrender.com", "lan_base": "https://devanshi-mansvi-erp.onrender.com"};
         var _adminQrSelectedMode = "AUTO";
 
         function setQrImgAndInput(targetUrl, labelText) {
@@ -1213,9 +1226,10 @@ async function handleWhatsAppDirectAction(act, shopId) {
             var imgEl = document.getElementById('mobile_login_qr_img');
             var inpEl = document.getElementById('mob_url_display');
             var lblEl = document.getElementById('mob_url_mode_lbl');
+            var apiBase = (window.ADMIN_API_BASE || 'https://devanshi-mansvi-erp.onrender.com').replace(/\/+$/, '');
             if(imgEl) {
                 imgEl.style.display = 'block';
-                imgEl.src = '/api/qr-svg?size=170&data=' + encodeURIComponent(targetUrl);
+                imgEl.src = apiBase + '/api/qr-svg?size=170&data=' + encodeURIComponent(targetUrl);
             }
             if(inpEl) inpEl.value = targetUrl;
             if(lblEl && labelText) lblEl.innerText = labelText;
@@ -1224,35 +1238,34 @@ async function handleWhatsAppDirectAction(act, shopId) {
         function switchAdminQrMode(mode) {
             _adminQrSelectedMode = mode;
             if(mode === 'CLOUD') {
-                if(_adminQrInfo.cloud_url) {
-                    setQrImgAndInput(_adminQrInfo.cloud_url, '🌐 સક્રિય 4G/5G યુનિવર્સલ ક્લાઉડ લિંક (Wi-Fi વગર કોઈપણ મોબાઈલમાં ચાલશે):');
-                } else {
-                    alert('⏳ 4G/5G ક્લાઉડ ટનલ કનેક્ટ થઈ રહી છે (અથવા Start_Cloud_Public_Tunnel.bat ચલાવો). હાલ લોકલ Wi-Fi લિંક બતાવેલ છે.');
-                    setQrImgAndInput(_adminQrInfo.lan_url, '📶 સક્રિય લોકલ Wi-Fi / LAN લિંક:');
-                }
+                setQrImgAndInput(_adminQrInfo.cloud_url || 'https://jayminpatel1986.github.io/devanshi-apps/?action=login', '🌐 સક્રિય 4G/5G યુનિવર્સલ ક્લાઉડ લિંક (Wi-Fi વગર કોઈપણ મોબાઈલમાં ચાલશે):');
             } else if(mode === 'LAN') {
-                setQrImgAndInput(_adminQrInfo.lan_url, '📶 સક્રિય લોકલ Wi-Fi / LAN લિંક (એક જ રાઉટર માટે):');
+                setQrImgAndInput(_adminQrInfo.lan_url || 'https://devanshi-mansvi-erp.onrender.com/login', '📶 સક્રિય લોકલ / સર્વર લિંક:');
             } else if(mode === 'SUPER_ADMIN') {
-                var base = _adminQrInfo.cloud_base || _adminQrInfo.lan_base;
-                setQrImgAndInput(base + '/jaymin-mobile-admin?key=JAYMIN_9725721215_MASTER', '👑 જયમીનભાઈ પર્સનલ મોબાઈલ કાયમી એડમિન QR (૧ વાર સ્કેન કરતાં મોબાઈલમાં કાયમી ચાલુ રહેશે):');
+                setQrImgAndInput('https://jayminpatel1986.github.io/devanshi-apps/admin.html', '👑 જયમીનભાઈ પર્સનલ મોબાઈલ સુપર એડમિન QR:');
             }
         }
 
         function pollAdminQrStatus() {
             fetch('/api/mobile-qr-status').then(r => r.json()).then(d => {
+                var isGh = (window.location.hostname.indexOf('github.io') !== -1);
+                if (isGh) {
+                    d.cloud_url = 'https://jayminpatel1986.github.io/devanshi-apps/?action=login';
+                    d.is_cloud_ready = true;
+                }
                 _adminQrInfo = d;
                 var topBadge = document.getElementById('qr_hub_top_badge');
                 if(d.is_cloud_ready && d.cloud_url) {
                     if(topBadge) {
                         topBadge.style.background = '#15803d';
-                        topBadge.innerText = '✅ 4G/5G ક્લાઉડ QR એક્ટિવ | LAN: ' + d.lan_ip + ':' + d.active_port;
+                        topBadge.innerText = '✅ 4G/5G યુનિવર્સલ ક્લાઉડ QR એક્ટિવ (મોબાઈલ/લેપટોપ લાઈવ)';
                     }
                     if(_adminQrSelectedMode === 'AUTO' || _adminQrSelectedMode === 'CLOUD') {
                         setQrImgAndInput(d.cloud_url, '✅ સક્રિય 4G/5G યુનિવર્સલ લિંક (Wi-Fi વગર સીધો QR સ્કેન કરો):');
                     }
                 } else {
                     if(topBadge) {
-                        topBadge.innerText = '📶 LAN IP: ' + d.lan_ip + ':' + d.active_port + ' (4G/5G ટનલ સ્ટાર્ટ થઈ રહી છે...)';
+                        topBadge.innerText = '📶 LAN IP: ' + (d.lan_ip || '127.0.0.1') + ':' + (d.active_port || '8000');
                     }
                     if(_adminQrSelectedMode === 'AUTO') {
                         setQrImgAndInput(d.lan_url, '📶 સક્રિય મોબાઈલ લૉગિન લિંક (QR કોડમાં સેટ થયેલ):');
