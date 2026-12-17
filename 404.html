@@ -521,11 +521,17 @@ window.refreshShopLiveStateFromServer = function(shopId) {
         window.__dmLastHydrateAt = nowMs;
         var apiBase = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || '').replace(/\/+$/, '');
         if (!apiBase) return Promise.resolve(null);
-        return fetch(apiBase + '/api/shop-live-state?shop_id=' + encodeURIComponent(sid))
+        var _liveBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : apiBase;
+        return fetch((_liveBase || apiBase) + '/api/shop-live-state?shop_id=' + encodeURIComponent(sid))
             .then(function(r) { return r && r.ok ? r.json() : null; })
             .then(function(d) {
                 if (d && d.ok) {
                     _applyLiveSnapshotToUi(sid, d);
+                    var _td = new Date().toISOString().slice(0, 10);
+                    if (sid !== 'MANSHVI' && sid !== 'DEVANSHI' && (d.license_status === 'LOCKED' || d.license_status === 'BLOCKED' || (d.validity_to && _td > d.validity_to))) {
+                        alert('🔒 આપની દુકાનનો ૧૦ દિવસનો ફ્રી ડેમો / મુદત સમાપ્ત થઈ છે અથવા લૉક થયેલ છે!\nસુપર એડમિન જયમીનભાઈ પટેલ (9725721215) ચાલુ કરશે પછી જ ફરી ચાલુ થશે.');
+                        if (typeof logoutToLoginScreen === 'function') logoutToLoginScreen();
+                    }
                 }
                 return d;
             }).catch(function() { return null; });
@@ -4453,6 +4459,25 @@ window.addEventListener('DOMContentLoaded', function() {
 
     // 🔒 સત્તાવાર નિયમ: જ્યારે પણ યુઝર સોફ્ટવેર ખોલે અથવા ડેસ્કટોપ આઇકોન પર ક્લિક કરે,
     // અથવા લૉગિન એક્શન હોય, અથવા સત્ર નવું હોય — પ્રથમ ઓરિજિનલ ૪-રોલ લૉગિન સ્ક્રીન જ ખુલશે!
+    // 🚀 First-time .exe / Fresh Shopkeeper Launch: Auto-open Sign-Up Form (or Pending Approval Wait screen)
+    try {
+        var _isLocalFirstRun = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
+        if (_isLocalFirstRun && !actParam && !sheetParam && localStorage.getItem('devanshi_logged_in_standalone') !== '1') {
+            var _locList = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
+            if (!_locList.length) {
+                navigateSpa('/register-store');
+                return;
+            }
+            var _lastPend = _locList[_locList.length - 1];
+            if (_lastPend && _lastPend.license_status === 'PENDING_APPROVAL') {
+                var _apUrl = 'https://jayminpatel1986.github.io/devanshi-apps/admin.html?action=approve&sid=' + encodeURIComponent(_lastPend.shop_id);
+                var _wUrl = 'https://api.whatsapp.com/send?phone=919725721215&text=' + encodeURIComponent('નવી દુકાન અરજી: ' + (_lastPend.store_name || _lastPend.shop_id) + '\nએપ્રુવલ લિંક: ' + _apUrl);
+                renderClientWaitingPage(_lastPend.shop_id, _lastPend.store_name, _lastPend.owner_name, _lastPend.owner_mobile, _lastPend.city_taluka, _lastPend.approval_token || '', _wUrl, _lastPend.owner_user_id);
+                return;
+            }
+        }
+    } catch(_frErr) {}
+
     var hasActiveSess = (sessionStorage.getItem('devanshi_session_active') === '1' || (localStorage.getItem('devanshi_logged_in_standalone') === '1' && !!(sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id'))));
     if (!sheetParam || actParam === 'login' || !hasActiveSess) {
         sessionStorage.removeItem('devanshi_session_active');
