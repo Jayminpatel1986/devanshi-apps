@@ -338,6 +338,18 @@ async function doShopLogin() {
 
     try {
         // 1. Live Render Server Verification first (with 1 cold-start retry on network/502+)
+        var _cBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software.onrender.com';
+        var _isLocal = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
+        if (_isLocal && _cBase && _cBase !== apiBase) {
+            try {
+                var cr = await fetch(_cBase + '/api/shop-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal }) });
+                if (cr && cr.status !== 404 && cr.status !== 405) {
+                    var crj = null; try { crj = await cr.json(); } catch(ce) {}
+                    if (crj && crj.ok) { openSampleStore((crj.shop_id || sid).toUpperCase(), crj); return false; }
+                    if (cr.status === 401 || cr.status === 403) { alert('⚠️ ' + ((crj && (crj.error || crj.msg)) || 'Access denied')); if (passInput) passInput.focus(); return false; }
+                }
+            } catch(ce) {}
+        }
         if (apiBase) {
             var resp = null;
             for (var attempt = 0; attempt < 2; attempt++) {
@@ -3752,6 +3764,11 @@ document.addEventListener('click', function(e) {
 // =========================================================================================================
 // 🚀 DEVANSHI MANSVI CLIENT-SIDE DEMO SIGNUP & JAYMINBHAI 1-CLICK WHATSAPP APPROVAL ENGINE
 // =========================================================================================================
+window.getCloudLicensingBase = function() {
+    var b = localStorage.getItem('erp_cloud_api_base') || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software.onrender.com';
+    return String(b || 'https://devanshi-mansvi-software.onrender.com').replace(/\/+$/, '');
+};
+
 function _escSignupHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -3828,7 +3845,7 @@ function handleRegisterStoreSubmit(e, form) {
             var srvStoreName = storeName;
             var srvOwnerName = ownerName;
             var srvOwnerMobile = ownerMobile;
-            var apiBase = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-software.onrender.com').replace(/\/$/, '');
+            var apiBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software.onrender.com';
             var fd = new FormData(form);
             var resp = null;
             for (var attempt = 0; attempt < 2; attempt++) {
@@ -4010,17 +4027,21 @@ function checkCurrentApproval(sid, token) {
         if (txt) txt.innerHTML = '<span style="color:#4ade80; font-size:16px;">🎉 અભિનંદન! જયમીનભાઈ દ્વારા આપની દુકાન મંજૂર થઈ ગઈ છે!<br>સોફ્ટવેર શરૂ થઈ રહ્યું છે...</span>';
         var redirUid = (sRec && sRec.owner_user_id) || localStorage.getItem('dm_owner_uid_' + sid) || sid;
         setTimeout(function() {
-            window.location.href = 'https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=' + encodeURIComponent(redirUid) + '&shop_id=' + encodeURIComponent(sid);
+            var _isLocL = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
+            var _loginBase = _isLocL ? (window.location.origin + '/') : 'https://jayminpatel1986.github.io/devanshi-apps/';
+            window.location.href = _loginBase + '?action=login&approved=1&uid=' + encodeURIComponent(redirUid) + '&shop_id=' + encodeURIComponent(sid);
         }, 1500);
         return;
     }
 
     try {
-        var apiBase = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-software.onrender.com').replace(/\/$/, '');
+        var apiBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software.onrender.com';
         fetch(apiBase + '/api/check-shop-approval?sid=' + encodeURIComponent(sid) + '&token=' + encodeURIComponent(token))
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 if (data && (data.approved || data.status === 'ACTIVE')) {
+                    if (data.owner_user_id) localStorage.setItem('dm_owner_uid_' + sid, data.owner_user_id);
+                    try { var _lsA = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]'); var _ixA = _lsA.findIndex(function(x){ return (x.shop_id||'').toUpperCase() === sid.toUpperCase(); }); if (_ixA !== -1) { _lsA[_ixA].license_status = 'ACTIVE'; _lsA[_ixA].approved = true; if (data.validity_to) _lsA[_ixA].validity_to = data.validity_to; localStorage.setItem('dm_local_signups_v3', JSON.stringify(_lsA)); } } catch(_eA){}
                     localStorage.setItem('dm_shop_approved_' + sid, 'true');
                     checkCurrentApproval(sid, token);
                 }
@@ -4095,7 +4116,7 @@ async function confirmShopApproval(sid, token) {
     }
 
     try {
-        var apiBase = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-software.onrender.com').replace(/\/$/, '');
+        var apiBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software.onrender.com';
         var res = await fetch(apiBase + '/api/wa-quick-action?sid=' + encodeURIComponent(sid) + '&token=' + encodeURIComponent(token) + '&pin=' + encodeURIComponent(enteredPin) + '&act=approve', { method: 'POST' });
         var rj = await res.json();
         if (!res.ok || !rj.ok) {
@@ -4172,7 +4193,7 @@ function navigateSpa(urlStr, optMsg, isBack) {
         try {
             var rf = document.querySelector('#spa_aux_body form');
             if (rf) {
-                var apiBase = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-software.onrender.com').replace(/\/$/, '');
+                var apiBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software.onrender.com';
                 rf.action = apiBase + '/register-store-submit';
                 rf.onsubmit = function(ev) { return handleRegisterStoreSubmit(ev, this); };
             }
@@ -4447,6 +4468,13 @@ window.addEventListener('DOMContentLoaded', function() {
         if (sInp) {
             if (preUid) sInp.value = preUid.trim();
             else if (preShop) sInp.value = preShop.trim();
+            if (urlParams.get('approved') === '1' && !document.getElementById('dm_approved_login_banner')) {
+                var b = document.createElement('div');
+                b.id = 'dm_approved_login_banner';
+                b.style.cssText = 'background:#14532d; border:1.5px solid #22c55e; color:#dcfce7; padding:9px 12px; border-radius:8px; margin-bottom:10px; font-weight:800; font-size:12.5px; text-align:center;';
+                b.innerHTML = '🎉 અભિનંદન! જયમીનભાઈ તરફથી આપની દુકાન (' + (preShop || preUid || '').replace(/[<>&"]/g,'') + ') મંજૂર થઈ ગઈ છે! હવે પાસવર્ડ નાખી લૉગિન કરો.';
+                sInp.parentNode.insertBefore(b, sInp);
+            }
         }
         window.scrollTo(0, 0);
         return;

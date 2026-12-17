@@ -1114,22 +1114,54 @@ async function handleWhatsAppDirectAction(act, shopId) {
                 }).catch(function(e) { alert('સર્વર કનેક્શન ક્ષતિ'); });
         }
 
-        function extendShopDemo(sid, days) {
-            if (!confirm('શું આપ [' + sid + '] સ્ટોરની ડેમો/રેન્ટ મુદત +' + days + ' દિવસ વધારવા માંગો છો?')) return;
+        function extendShopDemo(sid, val, unit) {
+            unit = unit || 'days';
+            var uLabel = unit === 'years' ? 'વર્ષ' : (unit === 'months' ? 'મહિના' : 'દિવસ');
+            if (!confirm('શું આપ [' + sid + '] સ્ટોરની મુદત +' + val + ' ' + uLabel + ' વધારવા માંગો છો?')) return;
+            var pin = (typeof window.getAdminSessionPin === 'function' ? window.getAdminSessionPin() : '') || prompt('માસ્ટર PIN દાખલ કરો:') || '';
+            if (!pin) return;
             var fd = new FormData();
             fd.append('shop_id', sid);
-            fd.append('days', days);
-            fd.append('pin', window.getAdminSessionPin() || prompt('માસ્ટર PIN દાખલ કરો:') || '');
+            if (unit === 'years') { fd.append('years', val); }
+            else if (unit === 'months') { fd.append('months', val); }
+            else { fd.append('days', val); fd.append('extend_days', val); }
+            fd.append('pin', pin);
             fetch('/api/extend-shop-demo', { method: 'POST', body: fd })
                 .then(function(r) { return r.json(); })
                 .then(function(d) {
-                    if (d.status === 'success') {
+                    if (d.status === 'success' || d.ok) {
                         alert('✅ ' + d.message);
-                        location.reload();
+                        if (typeof loadPendingAdminSignups === 'function') loadPendingAdminSignups(true);
                     } else {
-                        alert('❌ ' + d.message);
+                        alert('❌ ' + (d.message || d.msg || 'ભૂલ'));
                     }
                 }).catch(function(e) { alert('સર્વર કનેક્શન ક્ષતિ'); });
+        }
+
+        function extendShopCustom(sid) {
+            var numEl = document.getElementById('ext_num_' + sid);
+            var unitEl = document.getElementById('ext_unit_' + sid);
+            var n = parseInt((numEl && numEl.value) || '0', 10);
+            var u = (unitEl && unitEl.value) || 'days';
+            if (!n || n <= 0) { alert('કૃપા કરીને ૧ કે તેથી વધુ સંખ્યા લખો!'); return; }
+            extendShopDemo(sid, n, u);
+        }
+
+        async function toggleShopLockStatus(sid, newStatus) {
+            var pin = (typeof window.getAdminSessionPin === 'function' ? window.getAdminSessionPin() : '') || prompt('માસ્ટર PIN દાખલ કરો:');
+            if (!pin) return;
+            var fd = new FormData();
+            fd.append('shop_id', sid);
+            fd.append('license_status', newStatus);
+            fd.append('pin', pin);
+            try {
+                var r = await fetch('/master-quick-row-update', { method: 'POST', body: fd });
+                var d = await r.json();
+                if (r.ok && (d.ok || d.status === 'ok')) {
+                    alert('✅ ' + (d.msg || (sid + ' સ્ટેટસ અપડેટ થયું: ' + newStatus)));
+                    if (typeof loadPendingAdminSignups === 'function') loadPendingAdminSignups(true);
+                } else { alert('❌ ' + (d.msg || 'ભૂલ')); }
+            } catch(e) { alert('સર્વર કનેક્શન ક્ષતિ'); }
         }
 
         function triggerSampleWipe(sid) {
@@ -1577,19 +1609,40 @@ async function loadPendingAdminSignups(isUserRefresh) {
 
         var timeStr = d.requested_at || d.install_date || d.created_at || 'તાજેતરમાં';
         var expTxt = d.validity_to ? (' | માન્યતા: ' + d.validity_to) : '';
+        var subLabel = (d.subscription_mode === 'RENT' || d.subscription_mode === 'LIFETIME') ? d.subscription_mode : '૧૦ દિવસ ડેમો';
         var statusBadge = isApproved
-            ? '<span style="background:#15803d; color:#fef08a; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;">✅ મંજૂર (૧૦ દિવસ ડેમો' + expTxt + ')</span>'
-            : '<span style="background:#b45309; color:#fef08a; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;">⏳ પેન્ડિંગ મંજૂરી</span>';
+            ? '<span style="background:#15803d; color:#fef08a; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;">✅ મંજૂર (' + subLabel + expTxt + ')</span>'
+            : (d.license_status === 'LOCKED'
+                ? '<span style="background:#991b1b; color:#fecaca; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;">🔒 બ્લોક / લૉક્ડ</span>'
+                : '<span style="background:#b45309; color:#fef08a; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;">⏳ પેન્ડિંગ મંજૂરી</span>');
 
         var isHl = (highlightSid && (d.shop_id || '').toUpperCase() === highlightSid);
         var borderCol = isHl ? '#38bdf8' : (isApproved ? '#22c55e' : '#eab308');
 
         var loginUid = d.owner_user_id || d.owner_mobile || d.shop_id;
-        var waWelcomeMsg = '🎉 *અભિનંદન ' + (d.owner_name || '') + '!* તમારી દુકાન *' + (d.store_name || d.shop_id) + '* (' + d.shop_id + ') માટે દેવાંશી મનસ્વી માસ્ટર ERP નો ૧૦-દિવસનો ફ્રી ડેમો મંજૂર થઈ ગયો છે!\n' +
+        var waWelcomeMsg = '🎉 *અભિનંદન ' + (d.owner_name || '') + '!* તમારી દુકાન *' + (d.store_name || d.shop_id) + '* (' + d.shop_id + ') માટે દેવાંશી મનસ્વી માસ્ટર ERP (' + subLabel + (d.validity_to ? ' - ' + d.validity_to + ' સુધી' : '') + ') મંજૂર થઈ ગયો છે!\n' +
             '🆔 *આપનું યુઝર ID (લૉગિન ID):* ' + loginUid + '\n' +
             '🏬 *દુકાન કોડ (Shop Code):* ' + d.shop_id + '\n' +
             '🔑 *પાસવર્ડ:* તમે સાઇન-અપ ફોર્મમાં રાખેલો પાસવર્ડ\n' +
             '👇 અહીંથી લૉગિન કરો: https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=' + encodeURIComponent(loginUid) + '&shop_id=' + encodeURIComponent(d.shop_id);
+
+        var extendControlsHtml = '' +
+            '<div style="width:100%; margin-top:8px; padding-top:8px; border-top:1px dashed #475569; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">' +
+                '<span style="font-size:11px; color:#93c5fd; font-weight:800;">⏱️ મુદત વધારો:</span>' +
+                '<button type="button" onclick="extendShopDemo(\'' + d.shop_id + '\', 10, \'days\')" style="background:#0f766e; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">+૧૦ દિવસ</button>' +
+                '<button type="button" onclick="extendShopDemo(\'' + d.shop_id + '\', 1, \'months\')" style="background:#0284c7; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">+૧ મહિનો</button>' +
+                '<button type="button" onclick="extendShopDemo(\'' + d.shop_id + '\', 3, \'months\')" style="background:#1d4ed8; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">+૩ મહિના</button>' +
+                '<button type="button" onclick="extendShopDemo(\'' + d.shop_id + '\', 6, \'months\')" style="background:#4338ca; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">+૬ મહિના</button>' +
+                '<button type="button" onclick="extendShopDemo(\'' + d.shop_id + '\', 1, \'years\')" style="background:#b45309; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">+૧ વર્ષ</button>' +
+                '<input type="number" id="ext_num_' + d.shop_id + '" value="1" min="1" style="width:52px; padding:3px 5px; border-radius:4px; border:1px solid #64748b; background:#0f172a; color:white; font-weight:bold; font-size:11px;">' +
+                '<select id="ext_unit_' + d.shop_id + '" style="padding:3px 5px; border-radius:4px; border:1px solid #64748b; background:#0f172a; color:white; font-weight:bold; font-size:11px;">' +
+                    '<option value="days">દિવસ</option><option value="months" selected>મહિના</option><option value="years">વર્ષ</option>' +
+                '</select>' +
+                '<button type="button" onclick="extendShopCustom(\'' + d.shop_id + '\')" style="background:#eab308; color:#0f172a; border:none; padding:4px 9px; border-radius:4px; font-size:11px; font-weight:900; cursor:pointer;">➕ કસ્ટમ વધારો</button>' +
+                (isApproved
+                    ? '<button type="button" onclick="toggleShopLockStatus(\'' + d.shop_id + '\', \'LOCKED\')" style="background:#991b1b; color:#fecaca; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">🔒 Lock</button>'
+                    : '<button type="button" onclick="toggleShopLockStatus(\'' + d.shop_id + '\', \'ACTIVE\')" style="background:#166534; color:#dcfce7; border:none; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer;">🔓 Unlock</button>') +
+            '</div>';
 
         cards += '<div id="signup_card_' + d.shop_id + '" style="background:#1e293b; border:2px solid ' + borderCol + '; border-radius:10px; padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
             '<div>' +
@@ -1601,7 +1654,7 @@ async function loadPendingAdminSignups(isUserRefresh) {
             (!isApproved ? ('<button type="button" onclick="approveShopDemo(\'' + d.shop_id + '\', \'' + encodeURIComponent(d.store_name || d.shop_id) + '\', \'' + (d.owner_mobile || d.mobile || '') + '\', \'' + encodeURIComponent(d.owner_name || '') + '\', \'' + (d.owner_user_id || d.shop_id) + '\')" style="background:#16a34a; color:white; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">✅ ૧૦-દિવસ ડેમો આપો (Approve)</button>') : ('<a href="https://wa.me/91' + (d.owner_mobile || d.mobile || '') + '?text=' + encodeURIComponent(waWelcomeMsg) + '" target="_blank" style="background:#15803d; color:white; padding:8px 12px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:12px;">📲 મંજૂરી લિંક WhatsApp કરો</a>')) +
             '<button type="button" onclick="openPermissionsForShop(\'' + d.shop_id + '\')" style="background:#7c3aed; color:white; border:none; padding:8px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">🎛️ પરમિશન / ખરીદી-વેચાણ સેટ</button>' +
             '<button type="button" onclick="rejectShopDemo(\'' + d.shop_id + '\', \'' + encodeURIComponent(d.store_name || d.shop_id) + '\')" style="background:#dc2626; color:white; border:none; padding:8px 14px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">🗑️ Reject / Delete</button>' +
-            '</div></div>';
+            '</div>' + extendControlsHtml + '</div>';
     }
 
     box.innerHTML = cards || '<div style="color:#94a3b8; text-align:center; padding:16px;">✅ હાલ કોઈ પેન્ડિંગ ડેમો અરજીઓ નથી.</div>';
