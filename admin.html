@@ -41,7 +41,9 @@
         }
     </style>
     <script id="v9_admin_render_bridge">
-    window.ADMIN_API_BASE = (localStorage.getItem('erp_cloud_api_base') || 'https://devanshi-mansvi-software.onrender.com').replace(/\/+$/, '');
+    var _admSaved = localStorage.getItem('erp_cloud_api_base') || '';
+    if (_admSaved && /devanshi-mansvi-erp\.onrender\.com|devanshi-mansvi-software\.onrender\.com/i.test(_admSaved)) { _admSaved = 'https://devanshi-mansvi-software-5agh.onrender.com'; localStorage.setItem('erp_cloud_api_base', _admSaved); }
+    window.ADMIN_API_BASE = (_admSaved || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
     window.getAdminSessionPin = function() {
         return localStorage.getItem('dm_trusted_master_pin_v10') || sessionStorage.getItem('dm_admin_session_pin') || '';
     };
@@ -945,7 +947,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
             </div>
             <div style="display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; background:rgba(255,255,255,0.06); padding:14px; border-radius:8px; border:1px solid rgba(56,189,248,0.3);">
                 <div style="background:white; padding:10px; border-radius:8px; text-align:center; min-width:170px;">
-                    <img id="mobile_login_qr_img" src="https://devanshi-mansvi-software.onrender.com/api/qr-svg?size=170&data=https%3A%2F%2Fjayminpatel1986.github.io%2Fdevanshi-apps%2F%3Faction%3Dlogin" alt="Mobile QR Login" style="width:170px; height:170px; display:block; margin:auto;" onerror="this.onerror=null; this.style.display='none'; document.getElementById('qr_canvas_fallback').style.display='block';">
+                    <img id="mobile_login_qr_img" src="https://devanshi-mansvi-software-5agh.onrender.com/api/qr-svg?size=170&data=https%3A%2F%2Fjayminpatel1986.github.io%2Fdevanshi-apps%2F%3Faction%3Dlogin" alt="Mobile QR Login" style="width:170px; height:170px; display:block; margin:auto;" onerror="this.onerror=null; this.style.display='none'; document.getElementById('qr_canvas_fallback').style.display='block';">
                     <canvas id="qr_canvas_fallback" width="170" height="170" style="display:none; margin:auto;"></canvas>
                     <div id="qr_scan_caption" style="font-size:11px; color:#0f172a; font-weight:800; margin-top:5px;">📷 મોબાઈલ કેમેરાથી સ્કેન કરો</div>
                 </div>
@@ -1282,7 +1284,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
             });
         }
 
-        var _adminQrInfo = {"cloud_url": "https://jayminpatel1986.github.io/devanshi-apps/?action=login", "lan_url": "https://devanshi-mansvi-software.onrender.com/login", "best_url": "https://jayminpatel1986.github.io/devanshi-apps/?action=login", "cloud_base": "https://devanshi-mansvi-software.onrender.com", "lan_base": "https://devanshi-mansvi-software.onrender.com"};
+        var _adminQrInfo = {"cloud_url": "https://jayminpatel1986.github.io/devanshi-apps/?action=login", "lan_url": "https://devanshi-mansvi-software-5agh.onrender.com/login", "best_url": "https://jayminpatel1986.github.io/devanshi-apps/?action=login", "cloud_base": "https://devanshi-mansvi-software-5agh.onrender.com", "lan_base": "https://devanshi-mansvi-software-5agh.onrender.com"};
         var _adminQrSelectedMode = "AUTO";
 
         function setQrImgAndInput(targetUrl, labelText) {
@@ -1290,7 +1292,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
             var imgEl = document.getElementById('mobile_login_qr_img');
             var inpEl = document.getElementById('mob_url_display');
             var lblEl = document.getElementById('mob_url_mode_lbl');
-            var apiBase = (window.ADMIN_API_BASE || 'https://devanshi-mansvi-software.onrender.com').replace(/\/+$/, '');
+            var apiBase = (window.ADMIN_API_BASE || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
             if(imgEl) {
                 imgEl.style.display = 'block';
                 imgEl.src = apiBase + '/api/qr-svg?size=170&data=' + encodeURIComponent(targetUrl);
@@ -1304,7 +1306,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
             if(mode === 'CLOUD') {
                 setQrImgAndInput(_adminQrInfo.cloud_url || 'https://jayminpatel1986.github.io/devanshi-apps/?action=login', '🌐 સક્રિય 4G/5G યુનિવર્સલ ક્લાઉડ લિંક (Wi-Fi વગર કોઈપણ મોબાઈલમાં ચાલશે):');
             } else if(mode === 'LAN') {
-                setQrImgAndInput(_adminQrInfo.lan_url || 'https://devanshi-mansvi-software.onrender.com/login', '📶 સક્રિય લોકલ / સર્વર લિંક:');
+                setQrImgAndInput(_adminQrInfo.lan_url || 'https://devanshi-mansvi-software-5agh.onrender.com/login', '📶 સક્રિય લોકલ / સર્વર લિંક:');
             } else if(mode === 'SUPER_ADMIN') {
                 setQrImgAndInput('https://jayminpatel1986.github.io/devanshi-apps/admin.html', '👑 જયમીનભાઈ પર્સનલ મોબાઈલ સુપર એડમિન QR:');
             }
