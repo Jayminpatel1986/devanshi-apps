@@ -5629,6 +5629,7 @@ document.addEventListener('submit', function(e) {
             tabs.push(['20_FINANCE_DO', '💳 20_FINANCE_DO']);
             tabs.push(['22_GST_INVOICE_PRINT', '🖨️ 22_GST_INVOICE']);
         }
+        tabs.push(['00_SETUP', '⚙️ 00_SETUP (માસ્ટર & ડ્રોપડાઉન)']);
         return tabs;
     }
 
@@ -5753,11 +5754,13 @@ document.addEventListener('submit', function(e) {
                 return [cdEsc(x.date), '<b>'+cdEsc(x.vendor)+'</b>', cdEsc(x.bill_no), cdFmt(x.total), x.gst_pct+'%', cdFmt(x.taxable), '<b style="color:#15803d;">'+cdFmt(x.itc)+'</b>'];
             }));
         } else if (_cdState.tab === '20_FINANCE_DO') {
-            html += buildSimpleSheetHtml('💳 20_FINANCE_DO — ફાઇનાન્સ લોન & DO રજિસ્ટર', ['તારીખ', 'કંપની', 'DO કોડ', 'ગ્રાહક & મોબાઈલ', 'મોડેલ / IMEI', 'લોન', 'EMI', 'DP', 'સ્થિતિ'], (L.finance_dos || []).map(function(x){
-                return [cdEsc(x.date), '<b>'+cdEsc(x.company)+'</b>', '<button type="button" onclick="window.emAutoLoadDoCode(\''+cdEsc(x.do_code)+'\')" style="background:#e0f2fe; border:1px solid #0284c7; padding:2px 6px; border-radius:4px; font-weight:bold; cursor:pointer;">'+cdEsc(x.do_code)+'</button>', cdEsc(x.customer)+' '+cdEsc(x.phone), cdEsc(x.model)+'<div style="font-size:10px;color:#64748b;">'+cdEsc(x.imei)+'</div>', '<b>'+cdFmt(x.loan)+'</b>', cdFmt(x.emi), cdFmt(x.dp), cdEsc(x.status)];
+            html += buildSimpleSheetHtml('💳 20_FINANCE_DO — ફાઇનાન્સ લોન & DO રજિસ્ટર', ['તારીખ', 'કંપની', 'DO કોડ', 'ગ્રાહક & મોબાઈલ', 'મોડેલ / IMEI', 'લોન', 'EMI', 'DP', 'સ્થિતિ', 'એક્શન'], (L.finance_dos || []).map(function(x){
+                return [cdEsc(x.date), '<b>'+cdEsc(x.company)+'</b>', '<button type="button" onclick="window.emAutoLoadDoCode(\''+cdEsc(x.do_code)+'\')" style="background:#e0f2fe; border:1px solid #0284c7; padding:2px 6px; border-radius:4px; font-weight:bold; cursor:pointer;">'+cdEsc(x.do_code)+'</button>', cdEsc(x.customer)+' '+cdEsc(x.phone), cdEsc(x.model)+'<div style="font-size:10px;color:#64748b;">'+cdEsc(x.imei)+'</div>', '<b>'+cdFmt(x.loan)+'</b>', cdFmt(x.emi), cdFmt(x.dp), cdEsc(x.status), '<button type="button" onclick="window.emMasterDel(\'FINANCE_DO\','+(x.id||0)+')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">🗑️</button>'];
             }));
         } else if (_cdState.tab === '22_GST_INVOICE_PRINT') {
             html += buildGstInvoiceHtml(_cdState.gstInv);
+        } else if (_cdState.tab === '00_SETUP') {
+            html += buildSetupMasterHtml(M, L);
         }
 
         html += buildModalsHtml(M, isRetail);
@@ -5780,15 +5783,33 @@ document.addEventListener('submit', function(e) {
             (M.vendors || []).map(function(v){ return '<option value="' + cdEsc(v) + '">વેપારી</option>'; }).join('') +
             '</datalist>';
         var staffDl = '<datalist id="em_staff_dl">' + (M.staff || []).map(function(s){ return '<option value="' + cdEsc(s) + '">'; }).join('') + '</datalist>';
+        var remDl = '<datalist id="em_rem_dl">' +
+            (M.in_stock || []).map(function(s){ return '<option value="' + cdEsc(s.model) + '">IMEI: ' + cdEsc(s.imei) + ' | ' + cdFmt(s.mop || s.dp) + '</option>'; }).join('') +
+            (M.expense_heads || []).map(function(eh){ return '<option value="' + cdEsc(eh.name) + '">ખર્ચ હેડ</option>'; }).join('') +
+            '</datalist>';
+        var imeiDl = '<datalist id="em_imei_dl">' + (M.in_stock || []).map(function(s){ return '<option value="' + cdEsc(s.imei) + '">' + cdEsc(s.model) + ' (' + cdFmt(s.mop || s.dp) + ')</option>'; }).join('') + '</datalist>';
+        var partyOpts = '<option value="">-- પાર્ટી / ગ્રાહક પસંદ --</option>' +
+            (M.customers || []).map(function(c){ return '<option value="' + cdEsc(c.name) + '">👤 ' + cdEsc(c.name) + (c.mobile ? ' (' + cdEsc(c.mobile) + ')' : '') + '</option>'; }).join('') +
+            (M.vendors || []).map(function(v){ return '<option value="' + cdEsc(v) + '">🏢 ' + cdEsc(v) + '</option>'; }).join('');
+        var staffOpts = '<option value="">-- સ્ટાફ --</option>' + (M.staff || []).map(function(s){ return '<option value="' + cdEsc(s) + '">' + cdEsc(s) + '</option>'; }).join('');
+        var stockPickOpts = '<option value="">-- 📦 લાઈવ સ્ટોક ફોન પસંદ કરો (' + (M.in_stock || []).length + ') --</option>' +
+            (M.in_stock || []).map(function(s){ return '<option value="' + cdEsc(s.imei) + '">' + cdEsc(s.model) + ' | ' + cdEsc(s.imei) + ' | ' + cdFmt(s.mop || s.dp) + '</option>'; }).join('');
+        var bakiPickOpts = '<option value="">-- 📋 બાકી ઉધાર ગ્રાહક પસંદ કરો (' + (M.baki_pending || []).length + ') --</option>' +
+            (M.baki_pending || []).map(function(b){ return '<option value="' + b.id + '">' + cdEsc(b.customer) + ' (' + cdEsc(b.bill_no) + ') — બાકી ' + cdFmt(b.net) + '</option>'; }).join('');
+        var bankOpts = '<option value="">-- 🏦 બેંક પસંદ કરો --</option>' +
+            (M.banks || ['HDFC Bank', 'SBI Bank', 'ICICI Bank', 'BOB']).map(function(bk){ return '<option value="' + cdEsc(bk) + '">' + cdEsc(bk) + '</option>'; }).join('');
+        var finCoOpts = (M.finance_cos || ['BAJAJ FINANCE', 'TVS CREDIT', 'IDFC FIRST', 'DMI FINANCE', 'HDB FINANCIAL', 'SAMSUNG FINANCE+', 'HOME CREDIT', 'HDFC BANK', 'OTHER']).map(function(fc){
+            return '<option value="' + cdEsc(fc) + '">' + cdEsc(fc) + '</option>';
+        }).join('');
         var bbOpts = '<option value="">-- BB # પસંદ કરો --</option>' + (M.bb_pending || []).map(function(b){
             return '<option value="' + b.id + '">[BB#' + b.id + '] ' + cdEsc(b.model) + ' (' + cdFmt(b.cost) + ') - ' + cdEsc(b.cust) + '</option>';
         }).join('');
 
         var gOpts = '' +
-            '<option value="BANK_CASH">1.Bank Cash (ગલ્લો ૧)</option>' +
-            '<option value="ACC_DCASH">' + (isRetail ? '2.Acc Cash (ગલ્લો ૨)' : '2.Main Cash (ગલ્લો ૨)') + '</option>' +
-            '<option value="RECHARGE">3.Recharge Cash (ગલ્લો ૩)</option>' +
-            '<option value="EXTRA_CASH">4.Profit/Reserve (ગલ્લો ૪)</option>' +
+            '<option value="BANK_CASH">1. બેંક કેશ ગલ્લો (Bank Cash)</option>' +
+            '<option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (Accessories)</option>' +
+            '<option value="RECHARGE">3. રિચાર્જ ગલ્લો (Recharge)</option>' +
+            '<option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ ગલ્લો (Profit)</option>' +
             '<option value="0.Bank-UPI">0.Bank-UPI</option>' +
             '<option value="0.Bank-Card">0.Bank-Card</option>' +
             '<option value="0.Bank-NEFT">0.Bank-NEFT</option>' +
@@ -5826,7 +5847,7 @@ document.addEventListener('submit', function(e) {
         var coinExpr = (exprs.coins !== undefined && exprs.coins !== '') ? exprs.coins : (eod.coins || 0);
         var diffCol = Math.abs(eod.diff_amt || 0) < 0.01 ? '#15803d' : (eod.diff_amt > 0 ? '#0284c7' : '#dc2626');
 
-        return custDl + staffDl +
+        return custDl + staffDl + remDl + imeiDl +
             // Single-Page Excel Quick Entry Panel (mirrors frmQuickEntry)
             '<div style="background:#f8fafc; border:2px solid #0f2043; border-radius:8px; padding:10px 12px; margin-bottom:10px;">' +
                 '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">' +
@@ -5841,18 +5862,18 @@ document.addEventListener('submit', function(e) {
                     '<div><label style="font-size:10.5px; font-weight:800;">૫. રકમ (₹ કે =ગણતરી):</label><input type="text" id="em_amt" oninput="window.emPreviewAmt()" placeholder="0" style="width:100%; padding:6px; border:2px solid #16a34a; border-radius:4px; font-weight:900; font-size:13px;"><div id="em_amt_prev" style="font-size:10px; color:#15803d; font-weight:bold;"></div></div>' +
                 '</div>' +
                 '<div style="display:grid; grid-template-columns:1.2fr 0.9fr 0.8fr 1fr 1fr; gap:7px; margin-bottom:7px;">' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૬. ગ્રાહક / વેપારી / પાર્ટી નામ:</label><input type="text" id="em_acc" list="em_cust_dl" placeholder="નામ લખો કે પસંદ કરો..." style="width:100%; padding:6px; border:1px solid #94a3b8; border-radius:4px; font-weight:700;"></div>' +
+                    '<div><label style="font-size:10.5px; font-weight:800;">૬. ગ્રાહક / વેપારી / પાર્ટી નામ:</label><div style="display:flex; gap:3px;"><select id="em_acc_pick" onchange="if(this.value){document.getElementById(\'em_acc\').value=this.value;window.emAutoFillParty(this.value);}" style="width:42%; padding:5px; border:1px solid #0284c7; border-radius:4px; font-size:11px; font-weight:700;">' + partyOpts + '</select><input type="text" id="em_acc" list="em_cust_dl" oninput="window.emAutoFillParty(this.value)" placeholder="નામ લખો / પસંદ કરો" style="flex:1; padding:6px; border:1px solid #94a3b8; border-radius:4px; font-weight:700;"><button type="button" onclick="window.emQuickAddMaster(\'CUSTOMER\')" title="નવો ગ્રાહક/વેપારી ઉમેરો" style="background:#0284c7;color:white;border:none;padding:4px 7px;border-radius:4px;font-weight:900;cursor:pointer;">➕</button></div></div>' +
                     '<div><label style="font-size:10.5px; font-weight:800;">૭. મોબાઈલ & ગામ:</label><div style="display:flex; gap:4px;"><input type="text" id="em_phone" placeholder="મોબાઈલ" style="width:55%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"><input type="text" id="em_village" placeholder="ગામ" style="width:45%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
                     '<div><label style="font-size:10.5px; font-weight:800;">૮. બિલ / DO #:</label><input type="text" id="em_bill" placeholder="Bill/DO #" style="width:100%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૯. મોડેલ / વિગત:</label><input type="text" id="em_rem" placeholder="મોડેલ અથવા નોંધ..." style="width:100%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૧૦. સેલ્સમેન & IMEI:</label><div style="display:flex; gap:4px;"><input type="text" id="em_salesman" list="em_staff_dl" placeholder="સેલ્સમેન" style="width:42%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"><input type="text" id="em_imei" onchange="window.emCheckImeiInline(this.value)" placeholder="15-અંક IMEI" style="width:58%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
+                    '<div><label style="font-size:10.5px; font-weight:800;">૯. મોડેલ / ખર્ચ / વિગત:</label><div style="display:flex; gap:3px;"><select id="em_stock_pick" onchange="window.emPickStockPhone(this.value)" style="width:42%; padding:5px; border:1px solid #0f766e; border-radius:4px; font-size:10.5px; font-weight:700;">' + stockPickOpts + '</select><input type="text" id="em_rem" list="em_rem_dl" placeholder="મોડેલ / ખર્ચ વિગત..." style="flex:1; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
+                    '<div><label style="font-size:10.5px; font-weight:800;">૧૦. સેલ્સમેન & IMEI:</label><div style="display:flex; gap:3px;"><select id="em_sm_pick" onchange="if(this.value)document.getElementById(\'em_salesman\').value=this.value;" style="width:28%; padding:5px; border:1px solid #94a3b8; border-radius:4px; font-size:10.5px;">' + staffOpts + '</select><input type="text" id="em_salesman" list="em_staff_dl" placeholder="સ્ટાફ" style="width:26%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"><button type="button" onclick="window.emQuickAddMaster(\'STAFF\')" title="નવો સ્ટાફ ઉમેરો" style="background:#0f766e;color:white;border:none;padding:3px 6px;border-radius:4px;font-weight:900;cursor:pointer;">➕</button><input type="text" id="em_imei" list="em_imei_dl" onchange="window.emCheckImeiInline(this.value)" placeholder="15-અંક IMEI" style="flex:1; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
                 '</div>' +
 
                 // Dynamic Conditional Sub-Rows (Finance DO Auto-Fill / Retail Extras / Split Mix / 5-Source Bank / Galla Transfer / BB Link)
                 '<div id="em_dyn_fin" style="display:none; background:#eff6ff; border:1px solid #3b82f6; padding:7px; border-radius:6px; margin-bottom:7px;">' +
                     '<div style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr 0.8fr 0.8fr 0.8fr; gap:6px; align-items:end;">' +
                         '<div><label style="font-size:10px; font-weight:800; color:#1d4ed8;">💳 DO / એપ્રુવલ કોડ નાખો -> ઓટો-ફિલ:</label><div style="display:flex; gap:4px;"><input type="text" id="em_do_lookup_inp" placeholder="DO / Code / SMS..." style="flex:1; padding:5px; border:1.5px solid #2563eb; border-radius:4px; font-weight:800;"><button type="button" onclick="window.emInlineDoFill()" style="background:#1d4ed8; color:white; border:none; padding:5px 8px; border-radius:4px; font-weight:800; cursor:pointer; font-size:11px;">⚡ શોધો</button></div></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">ફાઇનાન્સ કંપની:</label><input type="text" id="em_fin_co" value="BAJAJ FINANCE" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">ફાઇનાન્સ કંપની:</label><select id="em_fin_co" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px; font-weight:bold;">' + finCoOpts + '</select></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">લોન રકમ (₹):</label><input type="text" id="em_loan_amt" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">Extra DP (ગલ્લો ૪):</label><input type="text" id="em_extra_amt" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">EMI (₹):</label><input type="text" id="em_emi_amt" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
@@ -5894,13 +5915,21 @@ document.addEventListener('submit', function(e) {
 
                 '<div id="em_dyn_trf" style="display:none; background:#eef2ff; border:1px solid #818cf8; padding:7px; border-radius:6px; margin-bottom:7px;">' +
                     '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
-                        '<div><label style="font-size:10px; font-weight:800;">કયા ગલ્લામાંથી (From):</label><select id="em_from_g" style="width:100%; padding:5px; border:1px solid #6366f1; border-radius:4px;"><option value="ACC_DCASH">2. ગલ્લો ૨</option><option value="RECHARGE">3. ગલ્લો ૩</option><option value="EXTRA_CASH">4. ગલ્લો ૪</option><option value="BANK_CASH">1. ગલ્લો ૧</option></select></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">કયા ગલ્લામાં (To):</label><select id="em_to_g" style="width:100%; padding:5px; border:1px solid #6366f1; border-radius:4px;"><option value="BANK_CASH">1. ગલ્લો ૧</option><option value="EXTRA_CASH">4. ગલ્લો ૪</option><option value="ACC_DCASH">2. ગલ્લો ૨</option><option value="RECHARGE">3. ગલ્લો ૩</option></select></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">કયા ગલ્લામાંથી (From):</label><select id="em_from_g" style="width:100%; padding:5px; border:1px solid #6366f1; border-radius:4px;"><option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (ગલ્લો ૨)</option><option value="RECHARGE">3. રિચાર્જ ગલ્લો (ગલ્લો ૩)</option><option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ (ગલ્લો ૪)</option><option value="BANK_CASH">1. બેંક કેશ ગલ્લો (ગલ્લો ૧)</option></select></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">કયા ગલ્લામાં (To):</label><select id="em_to_g" style="width:100%; padding:5px; border:1px solid #6366f1; border-radius:4px;"><option value="BANK_CASH">1. બેંક કેશ ગલ્લો (ગલ્લો ૧)</option><option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ (ગલ્લો ૪)</option><option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (ગલ્લો ૨)</option><option value="RECHARGE">3. રિચાર્જ ગલ્લો (ગલ્લો ૩)</option></select></div>' +
                     '</div>' +
                 '</div>' +
 
                 '<div id="em_dyn_bb" style="display:none; background:#fef2f2; border:1px solid #fca5a5; padding:7px; border-radius:6px; margin-bottom:7px;">' +
                     '<label style="font-size:10.5px; font-weight:800; color:#991b1b;">📱 સ્ટોકમાં રહેલો [BB #] બાયબેક ફોન પસંદ કરો: <select id="em_bb_id" style="width:320px; padding:5px; border:1px solid #dc2626; border-radius:4px;">' + bbOpts + '</select></label>' +
+                '</div>' +
+
+                '<div id="em_dyn_baki" style="display:none; background:#fffbeb; border:1px solid #f59e0b; padding:7px; border-radius:6px; margin-bottom:7px;">' +
+                    '<label style="font-size:10.5px; font-weight:800; color:#92400e;">✅ ઓટો-લિંક: બાકી ઉધાર ગ્રાહક પસંદ કરો (જમા વસુલાત માટે): <select id="em_baki_pick" onchange="window.emPickBakiDue(this.value)" style="width:360px; padding:5px; border:1.5px solid #d97706; border-radius:4px; font-weight:bold;">' + bakiPickOpts + '</select></label>' +
+                '</div>' +
+
+                '<div id="em_dyn_bank" style="display:none; background:#f0f9ff; border:1px solid #0284c7; padding:7px; border-radius:6px; margin-bottom:7px;">' +
+                    '<label style="font-size:10.5px; font-weight:800; color:#0369a1;">🏦 બેંક ખાતું પસંદ કરો: <select id="em_bank_pick" onchange="if(this.value)document.getElementById(\'em_acc\').value=this.value;" style="width:260px; padding:5px; border:1.5px solid #0284c7; border-radius:4px; font-weight:bold;">' + bankOpts + '</select> <button type="button" onclick="window.emQuickAddMaster(\'BANK\')" style="background:#0284c7;color:white;border:none;padding:4px 8px;border-radius:4px;font-weight:bold;cursor:pointer;">➕ નવી બેંક</button></label>' +
                 '</div>' +
 
                 '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
@@ -6022,20 +6051,21 @@ document.addEventListener('submit', function(e) {
         var inCnt = (L.live_stock || []).filter(function(x){ return (x.status || '').toUpperCase() === 'IN_STOCK'; }).length;
         var rows = list.map(function(s, i) {
             var stCol = s.status === 'IN_STOCK' ? '#15803d' : '#dc2626';
-            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;">' + (i + 1) + '</td><td style="padding:5px;font-weight:800;">' + cdEsc(s.imei) + '</td><td style="padding:5px;text-align:left;font-weight:700;">' + cdEsc(s.model) + '</td><td style="padding:5px;">' + cdFmt(s.dp) + '</td><td style="padding:5px;">' + cdEsc(s.vendor) + ' (' + cdEsc(s.bill_no) + ')</td><td style="padding:5px;">' + cdEsc(s.pur_date) + '</td><td style="padding:5px;font-weight:900;color:' + stCol + ';">' + cdEsc(s.status) + '</td><td style="padding:5px;">' + cdEsc(s.sold_cust || '-') + '</td><td style="padding:5px;font-weight:800;color:#15803d;">' + (s.sold_price ? cdFmt(s.profit) : '-') + '</td></tr>';
-        }).join('') || '<tr><td colspan="9" style="padding:18px;text-align:center;color:#64748b;">કોઈ સ્ટોક નથી.</td></tr>';
+            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;">' + (i + 1) + '</td><td style="padding:5px;font-weight:800;">' + cdEsc(s.imei) + '</td><td style="padding:5px;text-align:left;font-weight:700;">' + cdEsc(s.model) + '</td><td style="padding:5px;">' + cdFmt(s.dp) + '</td><td style="padding:5px;">' + cdEsc(s.vendor) + ' (' + cdEsc(s.bill_no) + ')</td><td style="padding:5px;">' + cdEsc(s.pur_date) + '</td><td style="padding:5px;font-weight:900;color:' + stCol + ';">' + cdEsc(s.status) + '</td><td style="padding:5px;">' + cdEsc(s.sold_cust || '-') + '</td><td style="padding:5px;font-weight:800;color:#15803d;">' + (s.sold_price ? cdFmt(s.profit) : '-') + '</td><td style="padding:5px;white-space:nowrap;"><button type="button" onclick="window.emEditStockRow(' + s.id + ',\'' + cdEsc(s.model) + '\',\'' + cdEsc(s.imei) + '\',' + s.dp + ',' + s.mop + ',\'' + cdEsc(s.status) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'STOCK\',' + s.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">🗑️</button></td></tr>';
+        }).join('') || '<tr><td colspan="10" style="padding:18px;text-align:center;color:#64748b;">કોઈ સ્ટોક નથી.</td></tr>';
         return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;">' +
             '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">' +
                 '<b style="font-size:13.5px;">📦 18_LIVE_IMEI_STOCK — લાઈવ હેન્ડસેટ સ્ટોક (IN STOCK: ' + inCnt + ')</b>' +
-                '<input type="text" value="' + cdEsc(_cdState.stockFilter) + '" oninput="window.emFilterStock(this.value)" placeholder="IMEI / મોડેલ / વેપારી શોધો..." style="width:260px; padding:6px; border:1.5px solid #0284c7; border-radius:5px;">' +
+                '<div style="display:flex;gap:6px;"><button type="button" onclick="window.emQuickAddMaster(\'STOCK\')" style="background:#15803d;color:white;border:none;padding:6px 12px;border-radius:5px;font-weight:800;cursor:pointer;">➕ નવો સ્ટોક</button><input type="text" value="' + cdEsc(_cdState.stockFilter) + '" oninput="window.emFilterStock(this.value)" placeholder="IMEI / મોડેલ / વેપારી શોધો..." style="width:240px; padding:6px; border:1.5px solid #0284c7; border-radius:5px;"></div>' +
             '</div>' +
-            '<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#0f766e; color:white;"><th style="padding:6px;">#</th><th style="padding:6px;">IMEI (15 અંક)</th><th style="padding:6px;text-align:left;">મોડેલ</th><th style="padding:6px;">ખરીદ DP</th><th style="padding:6px;">વેપારી & બિલ</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">સ્થિતિ</th><th style="padding:6px;">ગ્રાહક</th><th style="padding:6px;">નફો</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+            '<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#0f766e; color:white;"><th style="padding:6px;">#</th><th style="padding:6px;">IMEI (15 અંક)</th><th style="padding:6px;text-align:left;">મોડેલ</th><th style="padding:6px;">ખરીદ DP</th><th style="padding:6px;">વેપારી & બિલ</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">સ્થિતિ</th><th style="padding:6px;">ગ્રાહક</th><th style="padding:6px;">નફો</th><th style="padding:6px;">એક્શન</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
     }
 
     function buildOutstandingHtml(L) {
         var rows = (L.outstanding || []).map(function(r) {
             var btn = r.net > 0 ? '<button type="button" onclick="window.emPrefillJama(\'' + cdEsc(r.customer) + '\',\'' + cdEsc(r.phone) + '\',' + r.net + ',\'' + cdEsc(r.bill_no) + '\')" style="background:#16a34a; color:white; border:none; padding:3px 9px; border-radius:4px; font-weight:800; cursor:pointer; font-size:11px;">💰 જમા લો</button>' : '<span style="color:#15803d;font-weight:bold;">✅ ક્લિયર</span>';
-            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">' + cdEsc(r.date) + '</td><td style="padding:6px;text-align:left;font-weight:800;">' + cdEsc(r.customer) + '<div style="font-size:10px;color:#64748b;">' + cdEsc(r.phone) + '</div></td><td style="padding:6px;">' + cdEsc(r.bill_no) + '</td><td style="padding:6px;">' + cdFmt(r.due) + '</td><td style="padding:6px;color:#15803d;">' + cdFmt(r.recv) + '</td><td style="padding:6px;font-weight:900;color:' + (r.net > 0 ? '#dc2626' : '#15803d') + ';">' + cdFmt(r.net) + '</td><td style="padding:6px;">' + cdEsc(r.salesman) + '</td><td style="padding:6px;">' + btn + '</td></tr>';
+            var delB = ' <button type="button" onclick="window.emMasterDel(\'OUTSTANDING\',' + r.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:3px 6px;border-radius:4px;cursor:pointer;">🗑️</button>';
+            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">' + cdEsc(r.date) + '</td><td style="padding:6px;text-align:left;font-weight:800;">' + cdEsc(r.customer) + '<div style="font-size:10px;color:#64748b;">' + cdEsc(r.phone) + '</div></td><td style="padding:6px;">' + cdEsc(r.bill_no) + '</td><td style="padding:6px;">' + cdFmt(r.due) + '</td><td style="padding:6px;color:#15803d;">' + cdFmt(r.recv) + '</td><td style="padding:6px;font-weight:900;color:' + (r.net > 0 ? '#dc2626' : '#15803d') + ';">' + cdFmt(r.net) + '</td><td style="padding:6px;">' + cdEsc(r.salesman) + '</td><td style="padding:6px;white-space:nowrap;">' + btn + delB + '</td></tr>';
         }).join('') || '<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">કોઈ ઉધાર / વસૂલાત એન્ટ્રી નથી.</td></tr>';
         return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">📋 02_OUTSTANDING_BOOK — ગ્રાહક બાકી & વસૂલાત</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;text-align:left;">ગ્રાહક</th><th style="padding:6px;">બિલ #</th><th style="padding:6px;">બાકી (+)</th><th style="padding:6px;">જમા (-)</th><th style="padding:6px;">નેટ</th><th style="padding:6px;">સેલ્સમેન</th><th style="padding:6px;">એક્શન</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
@@ -6049,7 +6079,7 @@ document.addEventListener('submit', function(e) {
 
     function buildBuybackHtml(L) {
         var rows = (L.buyback_stock || []).map(function(b) {
-            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">#' + b.id + '</td><td style="padding:6px;">' + cdEsc(b.date) + '</td><td style="padding:6px;font-weight:800;">' + cdEsc(b.model) + '<div style="font-size:10px;color:#64748b;">' + cdEsc(b.imei) + ' | ' + cdEsc(b.customer) + '</div></td><td style="padding:6px;">' + cdFmt(b.cost) + '</td><td style="padding:6px;">' + cdFmt(b.repair) + '</td><td style="padding:6px;font-weight:bold;">' + cdEsc(b.status) + '</td><td style="padding:6px;">' + (b.sale_price ? cdFmt(b.sale_price) : '-') + '</td><td style="padding:6px;font-weight:900;color:#15803d;">' + (b.status === 'SOLD' ? cdFmt(b.profit) : '-') + '</td><td style="padding:6px;"><a href="' + getApiBase() + '/api/police-dossier?imei=' + encodeURIComponent(b.imei) + '" target="_blank" style="background:#eff6ff;border:1px solid #2563eb;padding:2px 6px;border-radius:4px;font-size:10.5px;text-decoration:none;font-weight:bold;">⚖️ KYC PDF</a></td></tr>';
+            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">#' + b.id + '</td><td style="padding:6px;">' + cdEsc(b.date) + '</td><td style="padding:6px;font-weight:800;">' + cdEsc(b.model) + '<div style="font-size:10px;color:#64748b;">' + cdEsc(b.imei) + ' | ' + cdEsc(b.customer) + '</div></td><td style="padding:6px;">' + cdFmt(b.cost) + '</td><td style="padding:6px;">' + cdFmt(b.repair) + '</td><td style="padding:6px;font-weight:bold;">' + cdEsc(b.status) + '</td><td style="padding:6px;">' + (b.sale_price ? cdFmt(b.sale_price) : '-') + '</td><td style="padding:6px;font-weight:900;color:#15803d;">' + (b.status === 'SOLD' ? cdFmt(b.profit) : '-') + '</td><td style="padding:6px;white-space:nowrap;"><a href="' + getApiBase() + '/api/police-dossier?imei=' + encodeURIComponent(b.imei) + '" target="_blank" style="background:#eff6ff;border:1px solid #2563eb;padding:2px 6px;border-radius:4px;font-size:10.5px;text-decoration:none;font-weight:bold;">⚖️ KYC</a> <button type="button" onclick="window.emMasterDel(\'BUYBACK\',' + b.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">🗑️</button></td></tr>';
         }).join('') || '<tr><td colspan="9" style="padding:18px;text-align:center;color:#64748b;">કોઈ બાયબેક સ્ટોક નથી.</td></tr>';
         return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">📱 04_BUYBACK_STOCK — જૂના ફોન ખરીદી & KYC</b><table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">BB#</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">મોડેલ / IMEI / ગ્રાહક</th><th style="padding:6px;">ખરીદી</th><th style="padding:6px;">રિપેર</th><th style="padding:6px;">સ્થિતિ</th><th style="padding:6px;">વેચાણ</th><th style="padding:6px;">નફો (ગલ્લો ૪)</th><th style="padding:6px;">પોલીસ KYC</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
@@ -6062,7 +6092,58 @@ document.addEventListener('submit', function(e) {
         return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px; color:#0f2043;">' + title + '</b><div style="overflow-x:auto; margin-top:8px;"><table style="width:100%; border-collapse:collapse; font-size:12px;"><thead><tr style="background:#1e293b; color:white;">' + th + '</tr></thead><tbody>' + tb + '</tbody></table></div></div>';
     }
 
-    function buildGstInvoiceHtml(G) {
+        function buildSetupMasterHtml(M, L) {
+            var gOp = M.galla_openings || {};
+            var custRows = (M.customers || []).map(function(c) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;font-weight:bold;">' + cdEsc(c.code) + '</td><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(c.name) + '</td><td style="padding:4px;">' + cdEsc(c.mobile) + '</td><td style="padding:4px;">' + cdEsc(c.village) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditCust(' + (c.id||0) + ',\'' + cdEsc(c.name) + '\',\'' + cdEsc(c.mobile) + '\',\'' + cdEsc(c.village) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'CUSTOMER\',' + (c.id||0) + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
+            }).join('') || '<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">કોઈ ગ્રાહક નથી</td></tr>';
+            var vendRows = (M.vendor_rows || []).map(function(v) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(v.name) + '</td><td style="padding:4px;">' + cdEsc(v.category) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditSimple(\'VENDOR\',' + v.id + ',\'' + cdEsc(v.name) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'VENDOR\',' + v.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
+            }).join('') || '<tr><td colspan="3" style="padding:10px;text-align:center;color:#64748b;">કોઈ વેપારી નથી</td></tr>';
+            var stfRows = (M.staff_rows || []).map(function(s) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(s.name) + '</td><td style="padding:4px;">' + cdEsc(s.role) + '</td><td style="padding:4px;">' + cdEsc(s.mobile) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditStaff(' + s.id + ',\'' + cdEsc(s.name) + '\',\'' + cdEsc(s.role) + '\',\'' + cdEsc(s.mobile) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'STAFF\',' + s.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
+            }).join('') || '<tr><td colspan="4" style="padding:10px;text-align:center;color:#64748b;">કોઈ સ્ટાફ નથી</td></tr>';
+            var bnkRows = (M.bank_rows || []).map(function(b) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(b.name) + '</td><td style="padding:4px;">' + cdEsc(b.account_no) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditSimple(\'BANK\',' + b.id + ',\'' + cdEsc(b.name) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'BANK\',' + b.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
+            }).join('') || '<tr><td colspan="3" style="padding:10px;text-align:center;color:#64748b;">કોઈ બેંક નથી</td></tr>';
+            var chRows = (M.custom_heads || []).map(function(h) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(h.label) + '</td><td style="padding:4px;">' + cdEsc(h.dir) + '</td><td style="padding:4px;">' + cdEsc(h.galla) + '</td><td style="padding:4px;"><button type="button" onclick="window.emMasterDel(\'CUSTOM_HEAD\',' + h.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
+            }).join('') || '<tr><td colspan="4" style="padding:10px;text-align:center;color:#64748b;">કોઈ કસ્ટમ હેડ ઉમેરેલ નથી</td></tr>';
+
+            return '<div style="display:flex; flex-direction:column; gap:12px;">' +
+                '<div style="background:white; border:2px solid #0f2043; border-radius:8px; padding:12px;">' +
+                    '<div style="font-weight:900; color:#0f2043; font-size:14px; margin-bottom:8px;">🏦 00_SETUP — ૪-ગલ્લા શરૂઆતનું ઓપનિંગ બેલેન્સ (Opening Balance)</div>' +
+                    '<div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; align-items:end;">' +
+                        '<div><label style="font-size:11px;font-weight:800;color:#15803d;">1. બેંક કેશ ગલ્લો (₹):</label><input type="text" id="su_open_bank" value="' + (gOp.BANK_CASH || 0) + '" style="width:100%;padding:6px;border:1.5px solid #15803d;border-radius:4px;font-weight:900;"></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;color:#0369a1;">2. એક્સેસરીઝ ગલ્લો (₹):</label><input type="text" id="su_open_acc" value="' + (gOp.ACC_DCASH || 0) + '" style="width:100%;padding:6px;border:1.5px solid #0369a1;border-radius:4px;font-weight:900;"></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;color:#6d28d9;">3. રિચાર્જ ગલ્લો (₹):</label><input type="text" id="su_open_rech" value="' + (gOp.RECHARGE || 0) + '" style="width:100%;padding:6px;border:1.5px solid #6d28d9;border-radius:4px;font-weight:900;"></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;color:#b45309;">4. પ્રોફિટ & રિઝર્વ (₹):</label><input type="text" id="su_open_extra" value="' + (gOp.EXTRA_CASH || 0) + '" style="width:100%;padding:6px;border:1.5px solid #b45309;border-radius:4px;font-weight:900;"></div>' +
+                        '<button type="button" onclick="window.emSaveSetupOpenings()" style="background:#0f2043;color:#fde047;border:none;padding:8px 12px;border-radius:5px;font-weight:900;cursor:pointer;">💾 ઓપનિંગ સેવ કરો</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
+                    '<div style="background:white; border:1.5px solid #0284c7; border-radius:8px; padding:10px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="color:#0369a1;">👤 ગ્રાહક & પાર્ટી માસ્ટર (' + (M.customers||[]).length + ')</b><button type="button" onclick="window.emQuickAddMaster(\'CUSTOMER\')" style="background:#0284c7;color:white;border:none;padding:4px 10px;border-radius:4px;font-weight:800;cursor:pointer;">➕ નવો ગ્રાહક</button></div>' +
+                        '<div style="max-height:240px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr style="background:#1e293b;color:white;"><th style="padding:4px;">કોડ</th><th style="padding:4px;text-align:left;">નામ</th><th style="padding:4px;">મોબાઈલ</th><th style="padding:4px;">ગામ</th><th style="padding:4px;">એક્શન</th></tr></thead><tbody>' + custRows + '</tbody></table></div>' +
+                    '</div>' +
+                    '<div style="background:white; border:1.5px solid #7c3aed; border-radius:8px; padding:10px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="color:#5b21b6;">🏢 વેપારી / ડિસ્ટ્રીબ્યુટર (' + (M.vendor_rows||[]).length + ')</b><button type="button" onclick="window.emQuickAddMaster(\'VENDOR\')" style="background:#7c3aed;color:white;border:none;padding:4px 10px;border-radius:4px;font-weight:800;cursor:pointer;">➕ નવો વેપારી</button></div>' +
+                        '<div style="max-height:240px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr style="background:#1e293b;color:white;"><th style="padding:4px;text-align:left;">વેપારી નામ</th><th style="padding:4px;">કેટેગરી</th><th style="padding:4px;">એક્શન</th></tr></thead><tbody>' + vendRows + '</tbody></table></div>' +
+                    '</div>' +
+                    '<div style="background:white; border:1.5px solid #0f766e; border-radius:8px; padding:10px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="color:#0f766e;">👔 સ્ટાફ & સેલ્સમેન (' + (M.staff_rows||[]).length + ')</b><button type="button" onclick="window.emQuickAddMaster(\'STAFF\')" style="background:#0f766e;color:white;border:none;padding:4px 10px;border-radius:4px;font-weight:800;cursor:pointer;">➕ નવો સ્ટાફ</button></div>' +
+                        '<div style="max-height:220px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr style="background:#1e293b;color:white;"><th style="padding:4px;text-align:left;">નામ</th><th style="padding:4px;">હોદ્દો</th><th style="padding:4px;">મોબાઈલ</th><th style="padding:4px;">એક્શન</th></tr></thead><tbody>' + stfRows + '</tbody></table></div>' +
+                    '</div>' +
+                    '<div style="background:white; border:1.5px solid #b45309; border-radius:8px; padding:10px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="color:#b45309;">🏦 બેંક ખાતા (' + (M.bank_rows||[]).length + ') & ✨ કસ્ટમ હેડ (' + (M.custom_heads||[]).length + ')</b><div style="display:flex;gap:4px;"><button type="button" onclick="window.emQuickAddMaster(\'BANK\')" style="background:#0284c7;color:white;border:none;padding:4px 8px;border-radius:4px;font-weight:800;cursor:pointer;">➕ બેંક</button><button type="button" onclick="window.emQuickAddMaster(\'CUSTOM_HEAD\')" style="background:#b45309;color:white;border:none;padding:4px 8px;border-radius:4px;font-weight:800;cursor:pointer;">➕ કસ્ટમ હેડ</button></div></div>' +
+                        '<div style="max-height:110px;overflow-y:auto;margin-bottom:6px;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#334155;color:white;"><th style="padding:3px;text-align:left;">બેંક</th><th style="padding:3px;">ખાતા નં</th><th style="padding:3px;">એક્શન</th></tr></thead><tbody>' + bnkRows + '</tbody></table></div>' +
+                        '<div style="max-height:110px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:white;"><th style="padding:3px;text-align:left;">કસ્ટમ વ્યવહાર હેડ</th><th style="padding:3px;">દિશા</th><th style="padding:3px;">ગલ્લો</th><th style="padding:3px;">હટાવો</th></tr></thead><tbody>' + chRows + '</tbody></table></div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function buildGstInvoiceHtml(G) {
         if (!G || !G.ok) {
             return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:18px; text-align:center;">' +
                 '<div style="font-weight:900; font-size:14px; margin-bottom:8px;">🖨️ 22_GST_INVOICE_PRINT — બિલ નંબર નાખીને GST ટેક્સ ઇનવોઇસ પ્રિન્ટ કરો</div>' +
@@ -6264,12 +6345,140 @@ document.addEventListener('submit', function(e) {
         var isDep5 = (cat === 'BANK_DEP5');
         var isTrf = (cat === 'TRANSFER');
         var isBb = (cat === 'BB_SELL' || cat === 'BB_REPAIR');
+        var isJama = (cat === 'JAMA');
+        var isBankPick = (cat === 'BANK_DEP5' || cat === 'FINANCE_DISB' || cat === 'DIGITAL_SETTLED');
         if (document.getElementById('em_dyn_fin')) document.getElementById('em_dyn_fin').style.display = isFin ? 'block' : 'none';
         if (document.getElementById('em_dyn_extras')) document.getElementById('em_dyn_extras').style.display = isRetEx ? 'block' : 'none';
         if (document.getElementById('em_dyn_split')) document.getElementById('em_dyn_split').style.display = isSplitCap ? 'block' : 'none';
         if (document.getElementById('em_dyn_dep5')) document.getElementById('em_dyn_dep5').style.display = isDep5 ? 'block' : 'none';
         if (document.getElementById('em_dyn_trf')) document.getElementById('em_dyn_trf').style.display = isTrf ? 'block' : 'none';
         if (document.getElementById('em_dyn_bb')) document.getElementById('em_dyn_bb').style.display = isBb ? 'block' : 'none';
+        if (document.getElementById('em_dyn_baki')) document.getElementById('em_dyn_baki').style.display = isJama ? 'block' : 'none';
+        if (document.getElementById('em_dyn_bank')) document.getElementById('em_dyn_bank').style.display = isBankPick ? 'block' : 'none';
+    };
+
+    window.emAutoFillParty = function(val) {
+        if (!val) return;
+        var custs = ((_cdState.wsData || {}).masters || {}).customers || [];
+        var c = custs.find(function(x){ return x.name && x.name.toLowerCase() === val.trim().toLowerCase(); });
+        if (c) {
+            if (c.mobile && document.getElementById('em_phone')) document.getElementById('em_phone').value = c.mobile;
+            if (c.village && document.getElementById('em_village')) document.getElementById('em_village').value = c.village;
+            if (c.mob2 && document.getElementById('em_mob2')) document.getElementById('em_mob2').value = c.mob2;
+            if (c.ref_name && document.getElementById('em_refnm')) document.getElementById('em_refnm').value = c.ref_name;
+        }
+    };
+    window.emPickStockPhone = function(imeiVal) {
+        if (!imeiVal) return;
+        var stk = ((_cdState.wsData || {}).masters || {}).in_stock || [];
+        var s = stk.find(function(x){ return x.imei === imeiVal; });
+        if (s) {
+            if (document.getElementById('em_imei')) document.getElementById('em_imei').value = s.imei;
+            if (document.getElementById('em_rem')) document.getElementById('em_rem').value = s.model;
+            if (document.getElementById('em_mop') && s.mop > 0) document.getElementById('em_mop').value = s.mop;
+            if (document.getElementById('em_amt') && cdEvalMath(document.getElementById('em_amt').value) === 0 && (s.mop || s.dp)) document.getElementById('em_amt').value = s.mop || s.dp;
+            window.emCheckImeiInline(s.imei);
+        }
+    };
+    window.emPickBakiDue = function(dueId) {
+        if (!dueId) return;
+        var dues = ((_cdState.wsData || {}).masters || {}).baki_pending || [];
+        var b = dues.find(function(x){ return String(x.id) === String(dueId); });
+        if (b) {
+            if (document.getElementById('em_acc')) document.getElementById('em_acc').value = b.customer;
+            if (document.getElementById('em_phone')) document.getElementById('em_phone').value = b.phone || '';
+            if (document.getElementById('em_bill')) document.getElementById('em_bill').value = b.bill_no || '';
+            if (document.getElementById('em_amt')) document.getElementById('em_amt').value = b.net || 0;
+        }
+    };
+    window.emSaveSetupOpenings = async function() {
+        var payload = {
+            shop_id: getSid(),
+            open_bank: (document.getElementById('su_open_bank') || {}).value || '0',
+            open_acc: (document.getElementById('su_open_acc') || {}).value || '0',
+            open_rech: (document.getElementById('su_open_rech') || {}).value || '0',
+            open_extra: (document.getElementById('su_open_extra') || {}).value || '0'
+        };
+        var r = await fetch(getApiBase() + '/api/excel/setup-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var d = await r.json();
+        alert(d.msg || 'સેવ થયું!');
+        await window.renderCashDeskWorkspace('00_SETUP');
+    };
+    window.emMasterDel = async function(entity, id) {
+        if (!id || !confirm('શું તમે આ રેકોર્ડ ડિલીટ કરવા માંગો છો?')) return;
+        var r = await fetch(getApiBase() + '/api/excel/master-crud', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ shop_id: getSid(), entity: entity, action: 'DELETE', id: id })
+        });
+        var d = await r.json();
+        if (typeof showSpaBannerMsg === 'function') showSpaBannerMsg(d.msg);
+        await window.renderCashDeskWorkspace(_cdState.tab);
+    };
+    window.emQuickAddMaster = async function(entity) {
+        var body = { shop_id: getSid(), entity: entity, action: 'ADD' };
+        if (entity === 'CUSTOMER') {
+            var nm = prompt('ગ્રાહકનું પૂરું નામ:'); if (!nm) return;
+            body.name = nm.trim();
+            body.mobile = prompt('મોબાઈલ નંબર (10 અંક):', '') || '';
+            body.village = prompt('ગામ / શહેર:', '') || '';
+        } else if (entity === 'VENDOR') {
+            var vn = prompt('વેપારી / ડિસ્ટ્રીબ્યુટરનું નામ:'); if (!vn) return;
+            body.name = vn.trim();
+        } else if (entity === 'STAFF') {
+            var sn = prompt('સ્ટાફ / સેલ્સમેનનું નામ:'); if (!sn) return;
+            body.name = sn.trim();
+            body.mobile = prompt('મોબાઈલ નંબર:', '') || '';
+        } else if (entity === 'BANK') {
+            var bn = prompt('બેંકનું નામ (દા.ત. HDFC / SBI):'); if (!bn) return;
+            body.name = bn.trim();
+            body.account_no = prompt('ખાતા નંબર (વૈકલ્પિક):', '') || '';
+        } else if (entity === 'CUSTOM_HEAD') {
+            var ch = prompt('નવું વ્યવહાર હેડ નામ લખો (દા.ત. ડીઝલ ખર્ચ / જૂના બિલ):'); if (!ch) return;
+            body.name = ch.trim(); body.label = '✨ ' + ch.trim();
+            var dirAns = prompt('દિશા લખો — આવક માટે IN કે જાવક/ખર્ચ માટે OUT:', 'OUT') || 'OUT';
+            body.direction = dirAns.trim().toUpperCase() === 'IN' ? 'IN' : 'OUT';
+            var gAns = prompt('કયો ગલ્લો? (1=BANK_CASH, 2=ACC_DCASH, 3=RECHARGE, 4=EXTRA_CASH):', '1') || '1';
+            var gMap = {'1':'BANK_CASH','2':'ACC_DCASH','3':'RECHARGE','4':'EXTRA_CASH'};
+            body.galla = gMap[gAns.trim()] || 'BANK_CASH';
+        } else if (entity === 'STOCK') {
+            var mod = prompt('ફોન મોડેલ (દા.ત. Vivo V40 8/256):'); if (!mod) return;
+            body.model = mod.trim();
+            body.imei = prompt('15-અંક IMEI નંબર:', '') || '';
+            body.dp = prompt('ખરીદ DP કિંમત (₹):', '0') || '0';
+            body.mop = prompt('વેચાણ MOP કિંમત (₹):', body.dp) || '0';
+        } else { return; }
+        var r = await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        var d = await r.json();
+        if (typeof showSpaBannerMsg === 'function') showSpaBannerMsg(d.msg);
+        await window.renderCashDeskWorkspace(_cdState.tab);
+    };
+    window.emEditCust = async function(id, oldN, oldM, oldV) {
+        var nm = prompt('ગ્રાહકનું નામ સુધારો:', oldN); if (!nm) return;
+        var mob = prompt('મોબાઈલ નંબર:', oldM) || '';
+        var vil = prompt('ગામ / શહેર:', oldV) || '';
+        await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: getSid(), entity: 'CUSTOMER', action: 'EDIT', id: id, name: nm, mobile: mob, village: vil }) });
+        await window.renderCashDeskWorkspace('00_SETUP');
+    };
+    window.emEditStaff = async function(id, oldN, oldR, oldM) {
+        var nm = prompt('સ્ટાફનું નામ સુધારો:', oldN); if (!nm) return;
+        var rl = prompt('હોદ્દો (સેલ્સમેન/એકાઉન્ટન્ટ):', oldR) || 'સેલ્સમેન';
+        var mb = prompt('મોબાઈલ:', oldM) || '';
+        await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: getSid(), entity: 'STAFF', action: 'EDIT', id: id, name: nm, role: rl, mobile: mb }) });
+        await window.renderCashDeskWorkspace('00_SETUP');
+    };
+    window.emEditSimple = async function(entity, id, oldN) {
+        var nm = prompt('નવું નામ સુધારો:', oldN); if (!nm) return;
+        await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: getSid(), entity: entity, action: 'EDIT', id: id, name: nm }) });
+        await window.renderCashDeskWorkspace('00_SETUP');
+    };
+    window.emEditStockRow = async function(id, oldM, oldIm, oldDp, oldMop, oldSt) {
+        var mod = prompt('મોડેલ સુધારો:', oldM); if (!mod) return;
+        var im = prompt('IMEI સુધારો:', oldIm) || oldIm;
+        var dp = prompt('ખરીદ DP (₹):', oldDp) || '0';
+        var mop = prompt('વેચાણ MOP (₹):', oldMop) || '0';
+        var st = prompt('સ્થિતિ (IN_STOCK / SOLD / RETURNED):', oldSt) || 'IN_STOCK';
+        await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: getSid(), entity: 'STOCK', action: 'EDIT', id: id, model: mod, imei: im, dp: dp, mop: mop, status: st }) });
+        await window.renderCashDeskWorkspace('18_LIVE_IMEI_STOCK');
     };
 
     window.emOnPayModeChange = function() {
