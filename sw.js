@@ -1,4 +1,4 @@
-const CACHE_VER = 'devanshi-erp-18-12-2026-004';
+const CACHE_VER = 'devanshi-erp-18-12-2026-005';
 self.addEventListener('install', function(e) { self.skipWaiting(); });
 self.addEventListener('activate', function(e) {
     e.waitUntil(caches.keys().then(function(keys) {
