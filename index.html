@@ -12,13 +12,13 @@
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
 <script id="erp_cloud_api_router_v2026">
 (function() {
-  window.__DM_CLIENT_VERSION__ = '18/12/2026.003';
+  window.__DM_CLIENT_VERSION__ = '18/12/2026.004';
   try {
     document.addEventListener('contextmenu', function(e) {
       if (!e.target || !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) e.preventDefault();
     });
   } catch(_cmE) {}
-  // Auto-OTA Cache Clear & Reload whenever a newer version is deployed on GitHub Pages / Render / EXE
+  // Auto-OTA Cache Clear & Reload + Online EXE Update Alert
   try {
     var _otaCheckUrl = (location.pathname.indexOf('/devanshi-apps') !== -1 ? '/devanshi-apps/ota_manifest.json' : '/ota_manifest.json') + '?t=' + Date.now();
     window.fetch(_otaCheckUrl, { cache: 'no-store' }).then(function(r){ return r && r.ok ? r.json() : null; }).then(function(m) {
@@ -38,6 +38,26 @@
         });
       }
     }).catch(function(){});
+    if (/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '')) {
+      window.fetch('https://jayminpatel1986.github.io/devanshi-apps/ota_manifest.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function(r){ return r && r.ok ? r.json() : null; })
+        .then(function(rm) {
+          var onlineVer = rm && (rm.version_id || rm.version);
+          if (onlineVer && onlineVer !== window.__DM_CLIENT_VERSION__) {
+            window.__DM_NEWER_EXE_VER__ = onlineVer;
+            var showUpBanner = function() {
+              if (document.getElementById('dm_exe_ota_banner') || !document.body) return;
+              var b = document.createElement('div');
+              b.id = 'dm_exe_ota_banner';
+              b.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:99999;background:#0f172a;color:#fef08a;border:2px solid #22c55e;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,0.45);display:flex;align-items:center;gap:8px;';
+              b.innerHTML = '<span>🆕 નવું વર્ઝન (' + onlineVer + ') આવ્યું છે!</span><a href="https://jayminpatel1986.github.io/devanshi-apps/download.html" target="_blank" style="background:#16a34a;color:white;padding:4px 9px;border-radius:6px;text-decoration:none;">📥 નવી EXE લો</a><button type="button" onclick="this.parentNode.remove()" style="background:transparent;color:#94a3b8;border:none;cursor:pointer;font-weight:900;">✕</button>';
+              document.body.appendChild(b);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showUpBanner);
+            else showUpBanner();
+          }
+        }).catch(function(){});
+    }
   } catch(_otaE) {}
   var CLOUD_URL = 'https://devanshi-mansvi-software-5agh.onrender.com';
   var _isLocalHost = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
@@ -4147,13 +4167,20 @@ function checkCurrentApproval(sid, token) {
         if (window.__WAITING_POLL__) clearInterval(window.__WAITING_POLL__);
         var sp = document.getElementById('waiting_spin'); if (sp) sp.style.display = 'none';
         var txt = document.getElementById('waiting_status_text');
-        if (txt) txt.innerHTML = '<span style="color:#4ade80; font-size:16px;">🎉 અભિનંદન! જયમીનભાઈ દ્વારા આપની દુકાન મંજૂર થઈ ગઈ છે!<br>સોફ્ટવેર શરૂ થઈ રહ્યું છે...</span>';
         var redirUid = (sRec && sRec.owner_user_id) || localStorage.getItem('dm_owner_uid_' + sid) || sid;
-        setTimeout(function() {
-            var _isLocL = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-            var _loginBase = _isLocL ? (window.location.origin + '/') : 'https://jayminpatel1986.github.io/devanshi-apps/';
-            window.location.href = _loginBase + '?action=login&approved=1&uid=' + encodeURIComponent(redirUid) + '&shop_id=' + encodeURIComponent(sid);
-        }, 1500);
+        localStorage.setItem('dm_last_login_uid', redirUid);
+        var _isLocL = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
+        var _loginBase = _isLocL ? (window.location.origin + '/') : 'https://jayminpatel1986.github.io/devanshi-apps/';
+        var _loginGo = _loginBase + '?action=login&approved=1&uid=' + encodeURIComponent(redirUid) + '&shop_id=' + encodeURIComponent(sid);
+        if (txt) {
+            txt.innerHTML = '<div style="background:#14532d;border:1.5px solid #22c55e;border-radius:10px;padding:12px;color:#dcfce7;font-size:14px;line-height:1.6;">' +
+                '🎉 <b>અભિનંદન! જયમીનભાઈ દ્વારા આપની દુકાન (' + _escSignupHtml(sid) + ') મંજૂર થઈ ગઈ છે!</b><br>' +
+                'હવે Windows .EXE ડાઉનલોડ કરો (સીધું Sign-In ખુલશે) અથવા વેબ પર લૉગિન કરો:' +
+                '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">' +
+                    '<a href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_Mansvi_ERP.exe" target="_blank" style="background:#0284c7;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:900;">💻 ૧. Windows .EXE સોફ્ટવેર ડાઉનલોડ કરો</a>' +
+                    '<a href="' + _loginGo + '" style="background:#16a34a;color:white;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:900;">🔑 ૨. સીધું Sign-In (લૉગિન) પેજ ખોલો</a>' +
+                '</div></div>';
+        }
         return;
     }
 
@@ -4273,7 +4300,8 @@ async function confirmShopApproval(sid, token) {
         "⏳ *ડેમો વેલિડિટી:* ૧૦ દિવસ (સંપૂર્ણ ૧૦૦% સુવિધાઓ)\n" +
         "━━━━━━━━━━━━━━━━━━\n" +
         "🔑 *આપની લૉગિન વિગતો:*\n" +
-        "🌐 *લૉગિન લિંક:* https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=" + encodeURIComponent(oUid) + "&shop_id=" + encodeURIComponent(sid) + "\n" +
+        "🌐 *લૉગિન (Sign-In) લિંક:* https://jayminpatel1986.github.io/devanshi-apps/?action=login&uid=" + encodeURIComponent(oUid) + "&shop_id=" + encodeURIComponent(sid) + "\n" +
+        "💻 *Windows .EXE ડાઉનલોડ:* https://jayminpatel1986.github.io/devanshi-apps/download.html\n" +
         "🆔 *યુઝર ID (લૉગિન ID):* " + oUid + "\n" +
         "🏬 *દુકાન કોડ (Shop Code):* " + sid + "\n" +
         "━━━━━━━━━━━━━━━━━━\n" +
@@ -4576,25 +4604,7 @@ window.addEventListener('DOMContentLoaded', function() {
 
     // 🔒 સત્તાવાર નિયમ: જ્યારે પણ યુઝર સોફ્ટવેર ખોલે અથવા ડેસ્કટોપ આઇકોન પર ક્લિક કરે,
     // અથવા લૉગિન એક્શન હોય, અથવા સત્ર નવું હોય — પ્રથમ ઓરિજિનલ ૪-રોલ લૉગિન સ્ક્રીન જ ખુલશે!
-    // 🚀 First-time .exe / Fresh Shopkeeper Launch: Auto-open Sign-Up Form (or Pending Approval Wait screen)
-    try {
-        var _isLocalFirstRun = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname || '');
-        if (_isLocalFirstRun && !actParam && !sheetParam && localStorage.getItem('devanshi_logged_in_standalone') !== '1') {
-            var _locList = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
-            if (!_locList.length) {
-                navigateSpa('/register-store');
-                return;
-            }
-            var _lastPend = _locList[_locList.length - 1];
-            if (_lastPend && _lastPend.license_status === 'PENDING_APPROVAL') {
-                var _apUrl = 'https://jayminpatel1986.github.io/devanshi-apps/admin.html?action=approve&sid=' + encodeURIComponent(_lastPend.shop_id);
-                var _wUrl = 'https://api.whatsapp.com/send?phone=919725721215&text=' + encodeURIComponent('નવી દુકાન અરજી: ' + (_lastPend.store_name || _lastPend.shop_id) + '\nએપ્રુવલ લિંક: ' + _apUrl);
-                renderClientWaitingPage(_lastPend.shop_id, _lastPend.store_name, _lastPend.owner_name, _lastPend.owner_mobile, _lastPend.city_taluka, _lastPend.approval_token || '', _wUrl, _lastPend.owner_user_id);
-                return;
-            }
-        }
-    } catch(_frErr) {}
-
+    // 🔒 .EXE (127.0.0.1) કે વેબ લૉગિન ખોલતા જ હંમેશાં સીધું Sign-In (લૉગિન) પેજ જ ખુલે!
     var hasActiveSess = (sessionStorage.getItem('devanshi_session_active') === '1' || (localStorage.getItem('devanshi_logged_in_standalone') === '1' && !!(sessionStorage.getItem('dm_active_shop_id') || localStorage.getItem('dm_active_shop_id'))));
     if (!sheetParam || actParam === 'login' || !hasActiveSess) {
         sessionStorage.removeItem('devanshi_session_active');
@@ -4604,8 +4614,8 @@ window.addEventListener('DOMContentLoaded', function() {
         var vErp = document.getElementById('spa_erp_view'); if (vErp) vErp.style.display = 'none';
         var vAux = document.getElementById('spa_aux_view'); if (vAux) vAux.style.display = 'none';
         var vLog = document.getElementById('spa_login_view'); if (vLog) vLog.style.display = 'block';
-        var preUid = urlParams.get('uid') || urlParams.get('user_id');
-        var preShop = urlParams.get('shop_id') || urlParams.get('shop');
+        var preUid = urlParams.get('uid') || urlParams.get('user_id') || localStorage.getItem('dm_last_login_uid') || '';
+        var preShop = urlParams.get('shop_id') || urlParams.get('shop') || localStorage.getItem('dm_active_shop_id') || '';
         var sInp = document.getElementById('inp-shop');
         if (sInp) {
             if (preUid) sInp.value = preUid.trim();
@@ -5671,6 +5681,11 @@ document.addEventListener('submit', function(e) {
         stockFilter: '',
         auditFilter: 'ALL',
         outFilter: 'PENDING',
+        noteGalla: 'BANK_CASH',
+        noteMatchMode: 'TODAY_NET',
+        boxFilterYm: '',
+        sumGallaTab: 'RECHARGE',
+        sumAuditDate: '',
         hideCash: ((window.__ACTIVE_USER_ROLE__ || localStorage.getItem('dm_active_user_role') || '').toUpperCase().indexOf('SALESMAN') !== -1),
         editId: 0,
         shopName: '',
@@ -5800,10 +5815,20 @@ document.addEventListener('submit', function(e) {
                 '<b style="font-size:15px; color:#fef08a;' + blurSty + '">' + cdFmt(g.balance) + '</b></div>';
         }).join('');
 
-        var boxPillsHtml = boxes.map(function(b) {
-            var act = (b.box_date === _cdState.date);
-            return '<button type="button" onclick="window.cdChangeDate(\'' + cdEsc(b.box_date) + '\')" style="padding:4px 9px; border-radius:5px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ' + (act ? '#fde047' : '#475569') + '; background:' + (act ? '#eab308' : '#1e293b') + '; color:' + (act ? '#0f172a' : '#e2e8f0') + ';">Box #' + b.box_no + ' (' + b.box_date.slice(5) + ')</button>';
-        }).join('');
+        var ymMap = {};
+        boxes.forEach(function(b) { if (b.box_date && b.box_date.length >= 7) ymMap[b.box_date.slice(0, 7)] = 1; });
+        var curYm = _cdState.date ? _cdState.date.slice(0, 7) : '';
+        if (curYm) ymMap[curYm] = 1;
+        var activeYm = _cdState.boxFilterYm || curYm;
+        var ymList = Object.keys(ymMap).sort().reverse();
+        var ymOpts = '<option value="ALL"' + (activeYm === 'ALL' ? ' selected' : '') + '>📅 બધા (' + boxes.length + ' બોક્સ)</option>' +
+            ymList.map(function(ym){ return '<option value="' + ym + '"' + (activeYm === ym ? ' selected' : '') + '>' + ym + '</option>'; }).join('');
+        var visBoxes = boxes.filter(function(b){ return activeYm === 'ALL' || !activeYm || (b.box_date && b.box_date.indexOf(activeYm) === 0); });
+        var boxPillsHtml = '<select onchange="window.cdSetBoxYm(this.value)" style="padding:4px 6px;border-radius:5px;font-size:11px;font-weight:800;background:#0f172a;color:#fde047;border:1px solid #475569;">' + ymOpts + '</select>' +
+            visBoxes.slice(-31).map(function(b) {
+                var act = (b.box_date === _cdState.date);
+                return '<button type="button" onclick="window.cdChangeDate(\'' + cdEsc(b.box_date) + '\')" style="padding:4px 9px; border-radius:5px; font-size:11px; font-weight:800; cursor:pointer; border:1px solid ' + (act ? '#fde047' : '#475569') + '; background:' + (act ? '#eab308' : '#1e293b') + '; color:' + (act ? '#0f172a' : '#e2e8f0') + ';">Box #' + b.box_no + ' (' + b.box_date.slice(5) + ')</button>';
+            }).join('');
 
         var tabsHtml = getSheetTabs().map(function(t) {
             var act = (_cdState.tab === t[0]);
@@ -6038,19 +6063,48 @@ document.addEventListener('submit', function(e) {
         }).join('') : '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:bold;">આ બોક્સમાં હજુ કોઈ એન્ટ્રી નથી — ઉપરના ફાસ્ટ ક્વિક એન્ટ્રી બોક્સમાં પહેલી એન્ટ્રી સેવ કરો!</td></tr>';
 
         var denoms = [500, 200, 100, 50, 20, 10];
-        var exprs = eod.note_exprs || {};
+        var gBreakList = W.galla_breakdown || [];
+        var gBreakMap = W.galla_breakdown_map || {};
+        var selG = _cdState.noteGalla || 'BANK_CASH';
+        var selInfo = gBreakMap[selG] || { key: selG, label: selG, opening: Number(box.opening_cash || 0), today_in: Number(box.cash_in_total || 0), today_out: Number(box.cash_out_total || 0), today_net: Number(box.cash_in_total || 0) - Number(box.cash_out_total || 0), closing: Number(box.closing_cash || 0), audit: {} };
+        var selAud = (selInfo.audit && selInfo.audit.saved) ? selInfo.audit : ((selG === 'BANK_CASH' || selG === 'ALL_GALLAS') ? eod : (selInfo.audit || {}));
+        var mMode = _cdState.noteMatchMode || (selAud.match_mode || 'TODAY_NET');
+        var exprs = selAud.note_exprs || {};
         var noteRows = denoms.map(function(den) {
-            var valExpr = (exprs['n' + den] !== undefined && exprs['n' + den] !== '') ? exprs['n' + den] : (eod['n' + den] || 0);
+            var valExpr = (exprs['n' + den] !== undefined && exprs['n' + den] !== '') ? exprs['n' + den] : (selAud['n' + den] || 0);
             var cntVal = cdEvalMath(valExpr);
             return '<tr><td style="padding:3px 4px; font-weight:900;">₹' + den + '</td><td style="padding:2px 3px;"><input type="text" id="cd_n' + den + '" value="' + cdEsc(valExpr) + '" oninput="window.cdRecalcNotes()" placeholder="0" style="width:100%; padding:4px 6px; border:1px solid #94a3b8; border-radius:4px; font-weight:800;"></td><td style="padding:3px 4px; text-align:right; font-weight:900; color:#15803d;" id="cd_t' + den + '">' + cdFmt(den * cntVal) + '</td></tr>';
         }).join('');
-        var coinExpr = (exprs.coins !== undefined && exprs.coins !== '') ? exprs.coins : (eod.coins || 0);
-        var cashInTot = Number(box.cash_in_total || 0);
-        var cashOutTot = Number(box.cash_out_total || 0);
-        var cashDiffVal = Number(box.cash_diff || eod.cash_diff || 0);
-        var apxDiffVal = Number(box.apx_diff || eod.apx_diff || 0);
+        var coinExpr = (exprs.coins !== undefined && exprs.coins !== '') ? exprs.coins : (selAud.coins || 0);
+        var physTotalInit = denoms.reduce(function(acc, den) {
+            var ve = (exprs['n' + den] !== undefined && exprs['n' + den] !== '') ? exprs['n' + den] : (selAud['n' + den] || 0);
+            return acc + den * cdEvalMath(ve);
+        }, 0) + cdEvalMath(coinExpr);
+        var gOpenV = Number(selInfo.opening || 0);
+        var gInV = Number(selInfo.today_in || 0);
+        var gOutV = Number(selInfo.today_out || 0);
+        var gTodayNet = Number(selInfo.today_net || (gInV - gOutV));
+        var gCumClose = Number(selInfo.closing || (gOpenV + gTodayNet));
+        var targetBook = (mMode === 'TODAY_NET') ? gTodayNet : ((selG === 'BANK_CASH' && gBreakList.length === 0) ? Number(box.closing_cash || 0) : gCumClose);
+        var cashDiffVal = physTotalInit > 0 ? (physTotalInit - targetBook) : 0;
+        var apxVInit = Number(selAud.apx_closing_amt || eod.apx_closing_amt || 0);
+        var apxDiffVal = apxVInit > 0 ? (apxVInit - (physTotalInit > 0 ? physTotalInit : targetBook)) : 0;
         var cashDiffCol = Math.abs(cashDiffVal) < 0.01 ? '#15803d' : (cashDiffVal > 0 ? '#0284c7' : '#dc2626');
         var diffCol = Math.abs(apxDiffVal) < 0.01 ? '#15803d' : (apxDiffVal > 0 ? '#0284c7' : '#dc2626');
+
+        var gNoteBtns = [
+            ['BANK_CASH', '1️⃣ ગલ્લો ૧'],
+            ['ACC_DCASH', '2️⃣ ગલ્લો ૨'],
+            ['RECHARGE', '3️⃣ ગલ્લો ૩'],
+            ['EXTRA_CASH', '4️⃣ ગલ્લો ૪'],
+            ['ALL_GALLAS', '🧮 કુલ ૪']
+        ].map(function(gp) {
+            var act = (selG === gp[0]);
+            return '<button type="button" onclick="window.cdSelectNoteGalla(\'' + gp[0] + '\')" style="padding:3px 6px;border-radius:4px;font-size:10.5px;font-weight:900;cursor:pointer;border:1px solid ' + (act ? '#0f2043' : '#cbd5e1') + ';background:' + (act ? '#0f2043' : '#f1f5f9') + ';color:' + (act ? '#fde047' : '#334155') + ';">' + gp[1] + '</button>';
+        }).join('');
+        var modeBtnsHtml = '' +
+            '<button type="button" onclick="window.cdSetMatchMode(\'TODAY_NET\')" style="flex:1;padding:4px 5px;border-radius:4px;font-size:10.5px;font-weight:900;cursor:pointer;border:1px solid ' + (mMode === 'TODAY_NET' ? '#15803d' : '#cbd5e1') + ';background:' + (mMode === 'TODAY_NET' ? '#16a34a' : '#f8fafc') + ';color:' + (mMode === 'TODAY_NET' ? 'white' : '#334155') + ';">⚡ ફક્ત આજની કેશ</button>' +
+            '<button type="button" onclick="window.cdSetMatchMode(\'CUMULATIVE\')" style="flex:1;padding:4px 5px;border-radius:4px;font-size:10.5px;font-weight:900;cursor:pointer;border:1px solid ' + (mMode === 'CUMULATIVE' ? '#1d4ed8' : '#cbd5e1') + ';background:' + (mMode === 'CUMULATIVE' ? '#1d4ed8' : '#f8fafc') + ';color:' + (mMode === 'CUMULATIVE' ? 'white' : '#334155') + ';">📦 કુલ ભેગી (ઓપનિંગ+)</button>';
 
         var quickPills = isRetail ? [
             ['RETAIL_SALE_CASH', '💵 કેશ વેચાણ', '#15803d'],
@@ -6096,27 +6150,30 @@ document.addEventListener('submit', function(e) {
 
         return custDl + vendDl + staffDl + expDl + remDl + imeiDl + sideNotesStyle +
             '<div class="dm-cashbox-split">' +
-                // LEFT SIDEBAR: Note Counting & Cash Reconciliation (Box #N)
+                // LEFT SIDEBAR: 4-Galla Separate Note Counting (Evening Today-Only vs Full Cumulative Match)
                 '<div class="dm-notes-sticky">' +
-                    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin-bottom:6px;">' +
-                        '<b style="color:#0f2043;font-size:12.5px;">💵 Box #' + (box.box_no || 1) + ' — નોટ ગણતરી & હિસાબનો મેળ</b>' +
-                        '<span style="font-size:10px;color:#0f766e;font-weight:800;">સાઈડ પેનલ</span>' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:4px;margin-bottom:5px;">' +
+                        '<b style="color:#0f2043;font-size:12px;">💵 Box #' + (box.box_no || 1) + ' — ગલ્લા મુજબ નોટ & હિસાબ મેચ</b>' +
                     '</div>' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px;">' + gNoteBtns + '</div>' +
+                    '<div style="display:flex;gap:4px;margin-bottom:6px;">' + modeBtnsHtml + '</div>' +
                     '<table style="width:100%;border-collapse:collapse;font-size:11.5px;">' + noteRows +
                         '<tr><td style="padding:3px 4px;font-weight:800;">સિક્કા</td><td style="padding:2px 3px;"><input type="text" id="cd_coins" value="' + cdEsc(coinExpr) + '" oninput="window.cdRecalcNotes()" style="width:100%;padding:4px 6px;border:1px solid #94a3b8;border-radius:4px;font-weight:800;"></td><td style="padding:3px 4px;text-align:right;font-weight:900;" id="cd_tcoins">' + cdFmt(cdEvalMath(coinExpr)) + '</td></tr>' +
                     '</table>' +
-                    '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px 8px;margin-top:7px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;">' +
-                        '<div style="display:flex;justify-content:space-between;"><span>ઓપનિંગ કેશ:</span><b>' + cdFmt(box.opening_cash) + '</b></div>' +
-                        '<div style="display:flex;justify-content:space-between;"><span>(+) આજની કેશ આવક:</span><b style="color:#15803d;">' + cdFmt(cashInTot) + '</b></div>' +
-                        '<div style="display:flex;justify-content:space-between;"><span>(-) આજની કેશ જાવક/ખર્ચ:</span><b style="color:#dc2626;">' + cdFmt(cashOutTot) + '</b></div>' +
-                        '<div style="display:flex;justify-content:space-between;border-top:1.5px solid #cbd5e1;padding-top:4px;font-size:13px;"><b>રોજમેળ ક્લોઝિંગ (Book):</b><b id="cd_comp_tot" style="color:#0f2043;">' + cdFmt(box.closing_cash) + '</b></div>' +
-                        '<div style="display:flex;justify-content:space-between;"><span>ભૌતિક નોટ ટોટલ:</span><b id="cd_phys_tot" style="color:#15803d;">' + cdFmt(eod.physical_cash_total) + '</b></div>' +
-                        '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:3px 5px;border-radius:4px;"><b>નોટ − રોજમેળ તફાવત:</b><b id="cd_cash_diff" style="color:' + cashDiffCol + ';">' + cdFmt(cashDiffVal) + '</b></div>' +
-                        '<div style="display:flex;justify-content:space-between;align-items:center;background:#fef9c3;padding:4px 5px;border-radius:4px;"><b>APX બેલેન્સ:</b><input type="text" id="cd_apx_amt" value="' + (eod.apx_closing_amt || '') + '" oninput="window.cdRecalcNotes()" placeholder="APX ₹" style="width:105px;padding:3px 5px;border:1.5px solid #ca8a04;border-radius:4px;font-weight:900;text-align:right;"></div>' +
+                    '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px 8px;margin-top:6px;display:flex;flex-direction:column;gap:3.5px;font-size:11px;">' +
+                        '<div style="display:flex;justify-content:space-between;"><span>ગઈકાલ ખેંચાયેલ (Opening):</span><b>' + cdFmt(gOpenV) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>(+) આજની આવક:</span><b style="color:#15803d;">' + cdFmt(gInV) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>(-) આજની જાવક/બેંક:</span><b style="color:#dc2626;">' + cdFmt(gOutV) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;background:#dcfce7;padding:2px 5px;border-radius:4px;"><b>આજનો નેટ (સાંજે મેચ):</b><b style="color:#166534;">' + cdFmt(gTodayNet) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;background:#eff6ff;padding:2px 5px;border-radius:4px;"><b>કુલ ભેગું બેલેન્સ:</b><b style="color:#1d4ed8;">' + cdFmt(gCumClose) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;border-top:1.5px solid #cbd5e1;padding-top:4px;font-size:12px;"><b>મેચ ટાર્ગેટ (' + (mMode === 'TODAY_NET' ? 'આજની કેશ' : 'કુલ ભેગી') + '):</b><b id="cd_comp_tot" style="color:#0f2043;">' + cdFmt(targetBook) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>ભૌતિક નોટ ટોટલ:</span><b id="cd_phys_tot" style="color:#15803d;">' + cdFmt(physTotalInit) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:3px 5px;border-radius:4px;font-size:12px;"><b>નોટ − હિસાબ તફાવત:</b><b id="cd_cash_diff" style="color:' + cashDiffCol + ';">' + cdFmt(cashDiffVal) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;background:#fef9c3;padding:4px 5px;border-radius:4px;"><b>APX બેલેન્સ:</b><input type="text" id="cd_apx_amt" value="' + (apxVInit || '') + '" oninput="window.cdRecalcNotes()" placeholder="APX ₹" style="width:105px;padding:3px 5px;border:1.5px solid #ca8a04;border-radius:4px;font-weight:900;text-align:right;"></div>' +
                         '<div style="display:flex;justify-content:space-between;"><b>APX તફાવત (DIFF):</b><b id="cd_diff_val" style="color:' + diffCol + ';">' + cdFmt(apxDiffVal) + '</b></div>' +
                         '<div style="display:flex;justify-content:space-between;align-items:center;"><span>બેંક અનામત:</span><input type="text" id="cd_bank_res" value="' + (eod.bank_cash_reserved || '') + '" placeholder="₹0" style="width:105px;padding:3px 5px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;text-align:right;"></div>' +
                     '</div>' +
-                    '<button type="button" onclick="window.cdSaveEod()" style="width:100%;margin-top:8px;background:#0f766e;color:white;border:none;padding:9px;border-radius:6px;font-weight:900;font-size:12.5px;cursor:pointer;">💾 નોટ ગણતરી & EOD સેવ કરો</button>' +
+                    '<button type="button" onclick="window.cdSaveEod()" style="width:100%;margin-top:7px;background:#0f766e;color:white;border:none;padding:8px;border-radius:6px;font-weight:900;font-size:12px;cursor:pointer;">💾 ' + cdEsc(selInfo.label || selG) + ' નોટ ગણતરી સેવ કરો</button>' +
                 '</div>' +
 
                 // RIGHT COLUMN: Smart Context-Aware Fast Quick Entry + Vertical Cash Box Table
@@ -6259,6 +6316,37 @@ document.addEventListener('submit', function(e) {
                             '</div>' +
                         '</div>' +
                     '</div>' +
+
+                    // 4 Separate Gallas Today Breakdown + Bottom Grand Total
+                    (gBreakList.length ? (function() {
+                        var allG = gBreakMap['ALL_GALLAS'] || {};
+                        var gbRows = gBreakList.map(function(g) {
+                            var aud = g.audit || {};
+                            var audBadge = aud.saved
+                                ? ('<span style="background:' + (Math.abs(aud.diff || 0) < 1 ? '#dcfce7;color:#166534;' : '#fee2e2;color:#991b1b;') + 'padding:2px 6px;border-radius:4px;font-weight:800;">' + (aud.mode === 'TODAY_NET' ? 'આજ' : 'કુલ') + ': ' + cdFmt(aud.physical_cash_total) + ' (Δ ' + cdFmt(aud.diff) + ')</span>')
+                                : '<span style="color:#64748b;font-size:10.5px;">ક્લિક કરી ગણો</span>';
+                            return '<tr onclick="window.cdSelectNoteGalla(\'' + g.key + '\')" style="border-bottom:1px solid #e2e8f0;cursor:pointer;' + (selG === g.key ? 'background:#fefce8;' : '') + '">' +
+                                '<td style="padding:5px;text-align:left;font-weight:900;color:#0f2043;">' + cdEsc(g.label) + '</td>' +
+                                '<td style="padding:5px;">' + cdFmt(g.opening) + '</td>' +
+                                '<td style="padding:5px;color:#15803d;font-weight:800;">+' + cdFmt(g.today_in) + '</td>' +
+                                '<td style="padding:5px;color:#dc2626;font-weight:800;">-' + cdFmt(g.today_out) + '</td>' +
+                                '<td style="padding:5px;font-weight:900;color:#0f766e;">' + cdFmt(g.today_net) + '</td>' +
+                                '<td style="padding:5px;font-weight:900;color:#1d4ed8;">' + cdFmt(g.closing) + '</td>' +
+                                '<td style="padding:5px;">' + audBadge + '</td>' +
+                            '</tr>';
+                        }).join('');
+                        return '<div style="background:white;border:2px solid #0284c7;border-radius:10px;padding:8px 10px;">' +
+                            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;flex-wrap:wrap;gap:6px;">' +
+                                '<b style="color:#0369a1;font-size:12.5px;">🗄️ ચારેય ગલ્લાનો અલગ-અલગ આજનો હિસાબ (' + cdEsc(_cdState.date) + ') — ગલ્લા પર ક્લિક કરો</b>' +
+                                '<button type="button" onclick="window.cdSwitchTab(\'03_4GALLA_SUMMARY\')" style="background:#0369a1;color:white;border:none;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer;">📊 પૂરી રનિંગ શીટ (મહિના/વર્ષ)</button>' +
+                            '</div>' +
+                            '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;">' +
+                                '<thead><tr style="background:#0f2043;color:white;"><th style="padding:5px;text-align:left;">ગલ્લો (૧ થી ૪)</th><th style="padding:5px;">ગઈકાલ/ઓપનિંગ</th><th style="padding:5px;">આજની આવક (+)</th><th style="padding:5px;">આજની જાવક (−)</th><th style="padding:5px;">આજનો નેટ (સાંજે મેચ)</th><th style="padding:5px;">કુલ ભેગું (Closing)</th><th style="padding:5px;">નોટ ઓડિટ</th></tr></thead>' +
+                                '<tbody>' + gbRows + '</tbody>' +
+                                '<tfoot><tr style="background:#fef9c3;font-weight:900;border-top:2px solid #0f2043;"><td style="padding:5px;text-align:left;">🧮 ચારેય ગલ્લા કુલ ટોટલ (Grand Total)</td><td style="padding:5px;">' + cdFmt(allG.opening) + '</td><td style="padding:5px;color:#15803d;">+' + cdFmt(allG.today_in) + '</td><td style="padding:5px;color:#dc2626;">-' + cdFmt(allG.today_out) + '</td><td style="padding:5px;color:#0f766e;">' + cdFmt(allG.today_net) + '</td><td style="padding:5px;color:#1d4ed8;">' + cdFmt(allG.closing) + '</td><td style="padding:5px;">--</td></tr></tfoot>' +
+                            '</table></div>' +
+                        '</div>';
+                    })() : '') +
 
                     // Vertical Daily Cash Box List right below Quick Entry
                     '<div style="background:white;border:2px solid #cbd5e1;border-radius:10px;padding:9px 10px;">' +
@@ -6481,14 +6569,86 @@ document.addEventListener('submit', function(e) {
     }
 
     function buildGallaSummaryHtml(gallas, L) {
-        var bRows = (L.galla_boxes || []).map(function(b) {
-            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;font-weight:900;">Box #' + b.box_no + '</td><td style="padding:6px;">' + cdEsc(b.box_date) + '</td><td style="padding:6px;">' + cdFmt(b.opening) + '</td><td style="padding:6px;">' + cdFmt(b.net_flow) + '</td><td style="padding:6px;font-weight:900;color:#15803d;">' + cdFmt(b.closing) + '</td><td style="padding:6px;">' + cdFmt(b.apx) + '</td><td style="padding:6px;font-weight:900;">' + cdFmt(b.diff) + '</td></tr>';
-        }).join('') || '<tr><td colspan="7" style="padding:16px;text-align:center;">બોક્સ ઇતિહાસ નથી</td></tr>';
+        var curG = _cdState.sumGallaTab || 'RECHARGE';
+        var runSheets = L.galla_running_sheets || {};
+        var cmy = L.cash_monthly_yearly || { monthly: [], yearly: [] };
+        var gTabs = [
+            ['BANK_CASH', '1️⃣ ગલ્લો ૧ (CASH) રનિંગ'],
+            ['ACC_DCASH', '2️⃣ ગલ્લો ૨ (ACC) રનિંગ'],
+            ['RECHARGE', '3️⃣ ગલ્લો ૩ (RECHARGE) રનિંગ'],
+            ['EXTRA_CASH', '4️⃣ ગલ્લો ૪ (HISAB/PROFIT) રનિંગ'],
+            ['MONTHLY_YEARLY', '📅 માસિક & વાર્ષિક સરવાળો'],
+            ['ALL_BOXES', '🗄️ બધા ડે-બોક્સ (' + (L.galla_boxes || []).length + ')']
+        ].map(function(t) {
+            var act = (curG === t[0]);
+            return '<button type="button" onclick="window.emSelectSummaryGalla(\'' + t[0] + '\')" style="padding:6px 10px;border-radius:6px;font-weight:900;font-size:11.5px;cursor:pointer;border:1.5px solid ' + (act ? '#fde047' : '#cbd5e1') + ';background:' + (act ? '#0f2043' : 'white') + ';color:' + (act ? '#fde047' : '#1e293b') + ';">' + t[1] + '</button>';
+        }).join('');
+
+        var bodyHtml = '';
+        if (curG === 'MONTHLY_YEARLY') {
+            var yRows = (cmy.yearly || []).map(function(y) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:7px;font-weight:900;">' + cdEsc(y.year) + '</td><td style="padding:7px;">' + y.days + ' દિવસ</td><td style="padding:7px;">' + cdFmt(y.opening) + '</td><td style="padding:7px;font-weight:800;">' + cdFmt(y.net_flow) + '</td><td style="padding:7px;font-weight:900;color:#15803d;">' + cdFmt(y.closing) + '</td></tr>';
+            }).join('') || '<tr><td colspan="5" style="padding:14px;text-align:center;">વર્ષનો ડેટા નથી</td></tr>';
+            var mRows = (cmy.monthly || []).map(function(m) {
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;font-weight:900;">' + cdEsc(m.month) + '</td><td style="padding:6px;">' + m.days + ' દિવસ</td><td style="padding:6px;">' + cdFmt(m.opening) + '</td><td style="padding:6px;font-weight:800;">' + cdFmt(m.net_flow) + '</td><td style="padding:6px;font-weight:900;color:#1d4ed8;">' + cdFmt(m.closing) + '</td></tr>';
+            }).join('') || '<tr><td colspan="5" style="padding:14px;text-align:center;">મહિનાનો ડેટા નથી</td></tr>';
+            bodyHtml = '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:start;">' +
+                '<div style="background:white;border:2px solid #0284c7;border-radius:8px;padding:10px;"><b style="font-size:13px;color:#0369a1;">📆 વાર્ષિક કેશ સારાંશ (Year-Wise Unlimited)</b><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:7px;"><thead><tr style="background:#0369a1;color:white;"><th style="padding:6px;">વર્ષ</th><th style="padding:6px;">દિવસ</th><th style="padding:6px;">શરૂઆત</th><th style="padding:6px;">નેટ</th><th style="padding:6px;">અંતિમ કેશ</th></tr></thead><tbody>' + yRows + '</tbody></table></div>' +
+                '<div style="background:white;border:2px solid #0f2043;border-radius:8px;padding:10px;"><b style="font-size:13px;color:#0f2043;">📅 મહિનાવાર કેશ સારાંશ (Month-Wise — 1 થી 10+ વર્ષ)</b><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:7px;"><thead><tr style="background:#0f2043;color:white;"><th style="padding:6px;">મહિનો</th><th style="padding:6px;">દિવસ</th><th style="padding:6px;">ઓપનિંગ</th><th style="padding:6px;">નેટ પ્રવાહ</th><th style="padding:6px;">ક્લોઝિંગ</th></tr></thead><tbody>' + mRows + '</tbody></table></div>' +
+            '</div>';
+        } else if (curG === 'ALL_BOXES') {
+            var bRows = (L.galla_boxes || []).map(function(b) {
+                return '<tr onclick="window.cdChangeDate(\'' + cdEsc(b.box_date) + '\');window.cdSwitchTab(\'1_DAILY_CASH_BOX\');" style="border-bottom:1px solid #e2e8f0;cursor:pointer;"><td style="padding:6px;font-weight:900;">Box #' + b.box_no + '</td><td style="padding:6px;color:#0284c7;font-weight:800;">' + cdEsc(b.box_date) + '</td><td style="padding:6px;">' + cdFmt(b.opening) + '</td><td style="padding:6px;">' + cdFmt(b.net_flow) + '</td><td style="padding:6px;font-weight:900;color:#15803d;">' + cdFmt(b.closing) + '</td><td style="padding:6px;">' + cdFmt(b.apx) + '</td><td style="padding:6px;font-weight:900;">' + cdFmt(b.diff) + '</td></tr>';
+            }).join('') || '<tr><td colspan="7" style="padding:16px;text-align:center;">બોક્સ ઇતિહાસ નથી</td></tr>';
+            bodyHtml = '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">🗄️ અનલિમિટેડ દૈનિક બોક્સ કેરી-ફોરવર્ડ સરવૈયું (કોઈ પણ તારીખ પર ક્લિક કરી ખોલો)</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">બોક્સ</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપનિંગ</th><th style="padding:6px;">નેટ વ્યવહાર</th><th style="padding:6px;">રોકડ ક્લોઝિંગ</th><th style="padding:6px;">APX</th><th style="padding:6px;">તફાવત</th></tr></thead><tbody>' + bRows + '</tbody></table></div>';
+        } else {
+            var gObj = gallas.find(function(x){ return x.key === curG; }) || { label: curG, balance: 0 };
+            var rows = runSheets[curG] || [];
+            var tgtRow = (_cdState.sumAuditDate ? rows.find(function(r){ return r.date === _cdState.sumAuditDate; }) : null) || rows[0] || { date: _cdState.date, closing: Number(gObj.balance || 0) };
+            var aDate = (tgtRow.date && tgtRow.date !== 'OPENING') ? tgtRow.date : _cdState.date;
+            var aClosing = Number(tgtRow.closing || 0);
+            var sRowsHtml = rows.map(function(r) {
+                var aud = r.audit;
+                var audCell = aud ? ('<span style="background:' + (Math.abs(aud.diff) < 1 ? '#dcfce7;color:#166534;' : '#fee2e2;color:#991b1b;') + 'padding:2px 6px;border-radius:4px;font-weight:800;">નોટ ' + cdFmt(aud.phys) + ' (Δ ' + cdFmt(aud.diff) + ')</span>') : '<span style="color:#64748b;font-size:10.5px;">મેચ બાકી</span>';
+                return '<tr onclick="window.emPickSummaryAuditRow(\'' + cdEsc(r.date) + '\')" style="border-bottom:1px solid #e2e8f0;cursor:pointer;' + (r.date === tgtRow.date ? 'background:#fefce8;' : '') + '">' +
+                    '<td style="padding:6px;font-weight:800;">' + cdEsc(r.date) + '</td>' +
+                    '<td style="padding:6px;">' + cdFmt(r.opening) + '</td>' +
+                    '<td style="padding:6px;color:#15803d;font-weight:800;">+' + cdFmt(r.in_amt) + '</td>' +
+                    '<td style="padding:6px;color:#dc2626;font-weight:800;">-' + cdFmt(r.out_amt) + '</td>' +
+                    '<td style="padding:6px;font-weight:900;color:#1d4ed8;font-size:12.5px;">' + cdFmt(r.closing) + '</td>' +
+                    '<td style="padding:6px;">' + audCell + '</td></tr>';
+            }).join('') || '<tr><td colspan="6" style="padding:16px;text-align:center;color:#64748b;">આ ગલ્લામાં હજી કોઈ એન્ટ્રી નથી.</td></tr>';
+            var denInputs = [500, 200, 100, 50, 20, 10].map(function(den) {
+                return '<tr><td style="padding:3px;font-weight:900;">₹' + den + '</td><td style="padding:2px;"><input type="text" id="sum_n' + den + '" value="0" oninput="window.cdRecalcSummaryAudit(' + aClosing + ')" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;font-weight:800;"></td><td style="padding:3px;text-align:right;font-weight:900;color:#15803d;" id="sum_t' + den + '">₹0</td></tr>';
+            }).join('');
+            bodyHtml = '<div style="display:grid;grid-template-columns:1.5fr 330px;gap:10px;align-items:start;">' +
+                '<div style="background:white;border:2px solid #0284c7;border-radius:8px;padding:10px;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
+                        '<b style="font-size:13px;color:#0f2043;">📒 ' + cdEsc(gObj.label) + ' — રનિંગ બેલેન્સ શીટ (આજ સુધી કુલ: <span style="color:#15803d;">' + cdFmt(gObj.balance) + '</span>)</b>' +
+                        '<span style="font-size:11px;color:#64748b;">લાઇન પર ક્લિક કરી નોટ મેચ કરો</span>' +
+                    '</div>' +
+                    '<div style="overflow-x:auto;max-height:520px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#0f2043;color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ગઈકાલ બાકી</th><th style="padding:6px;">આવક (+)</th><th style="padding:6px;">જાવક/બેંક (−)</th><th style="padding:6px;">રનિંગ કુલ બેલેન્સ</th><th style="padding:6px;">નોટ ઓડિટ</th></tr></thead><tbody>' + sRowsHtml + '</tbody></table></div>' +
+                '</div>' +
+                '<div style="background:white;border:2px solid #16a34a;border-radius:8px;padding:10px;position:sticky;top:10px;">' +
+                    '<b style="font-size:12.5px;color:#166534;">🧮 ફ્રી-ટાઈમ ભેગી કેશ નોટ ગણતરી મેચ</b>' +
+                    '<div style="font-size:11px;color:#475569;margin:4px 0 6px 0;">તારીખ: <b id="sum_audit_date">' + cdEsc(aDate) + '</b> | ભેગી રકમ (Book): <b style="color:#1d4ed8;font-size:13px;" id="sum_audit_exp" data-exp="' + aClosing + '">' + cdFmt(aClosing) + '</b></div>' +
+                    '<table style="width:100%;border-collapse:collapse;font-size:11.5px;">' + denInputs +
+                        '<tr><td style="padding:3px;font-weight:800;">સિક્કા</td><td style="padding:2px;"><input type="text" id="sum_coins" value="0" oninput="window.cdRecalcSummaryAudit(' + aClosing + ')" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;font-weight:800;"></td><td style="padding:3px;text-align:right;font-weight:900;" id="sum_tcoins">₹0</td></tr>' +
+                    '</table>' +
+                    '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px;margin-top:6px;font-size:12px;display:flex;flex-direction:column;gap:4px;">' +
+                        '<div style="display:flex;justify-content:space-between;"><span>ગણેલી ભૌતિક નોટો:</span><b id="sum_phys_tot" style="color:#15803d;">₹0</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>હિસાબ મુજબ કુલ બેલેન્સ:</span><b>' + cdFmt(aClosing) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:3px 5px;border-radius:4px;"><b>તફાવત (નોટ − હિસાબ):</b><b id="sum_diff_val">' + cdFmt(-aClosing) + '</b></div>' +
+                    '</div>' +
+                    '<button type="button" onclick="window.cdSaveSummaryAudit(\'' + cdEsc(curG) + '\',\'' + cdEsc(aDate) + '\')" style="width:100%;margin-top:7px;background:#16a34a;color:white;border:none;padding:8px;border-radius:6px;font-weight:900;cursor:pointer;">💾 ભેગી કેશ નોટ ગણતરી મેચ સેવ કરો</button>' +
+                '</div>' +
+            '</div>';
+        }
         var rRows = (L.recharge_logs || []).map(function(r) {
             return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;">' + cdEsc(r.date) + '</td><td style="padding:5px;font-weight:bold;">' + cdEsc(r.operator) + '</td><td style="padding:5px;color:' + (r.is_in ? '#15803d' : '#dc2626') + ';font-weight:800;">' + (r.is_in ? '+' : '-') + cdFmt(r.amount) + '</td><td style="padding:5px;font-weight:bold;">' + cdFmt(r.jio_bal) + '</td><td style="padding:5px;font-weight:bold;">' + cdFmt(r.vi_bal) + '</td><td style="padding:5px;">' + cdEsc(r.remarks) + '</td></tr>';
         }).join('');
-        var rechBox = rRows ? '<div style="background:white; border:2px solid #8b5cf6; border-radius:8px; padding:12px; margin-top:10px;"><b style="font-size:13.5px; color:#5b21b6;">📶 ગલ્લો ૩ — રિચાર્જ & JIO / VI LAPU બેલેન્સ લોગ</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#5b21b6; color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપરેટર</th><th style="padding:6px;">રકમ</th><th style="padding:6px;">JIO - BAL</th><th style="padding:6px;">VI - BAL</th><th style="padding:6px;">વિગત</th></tr></thead><tbody>' + rRows + '</tbody></table></div>' : '';
-        return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">🗄️ 03_4GALLA_SUMMARY — દૈનિક બોક્સ કેરી-ફોરવર્ડ સરવૈયું</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">બોક્સ</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપનિંગ</th><th style="padding:6px;">નેટ વ્યવહાર</th><th style="padding:6px;">રોકડ ક્લોઝિંગ</th><th style="padding:6px;">APX</th><th style="padding:6px;">તફાવત</th></tr></thead><tbody>' + bRows + '</tbody></table></div>' + rechBox;
+        var rechBox = (curG === 'RECHARGE' && rRows) ? '<div style="background:white; border:2px solid #8b5cf6; border-radius:8px; padding:12px; margin-top:10px;"><b style="font-size:13.5px; color:#5b21b6;">📶 JIO / VI LAPU બેલેન્સ લોગ</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#5b21b6; color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપરેટર</th><th style="padding:6px;">રકમ</th><th style="padding:6px;">JIO - BAL</th><th style="padding:6px;">VI - BAL</th><th style="padding:6px;">વિગત</th></tr></thead><tbody>' + rRows + '</tbody></table></div>' : '';
+        return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + gTabs + '</div>' + bodyHtml + rechBox;
     }
 
     function buildBuybackHtml(L) {
@@ -7269,6 +7429,56 @@ document.addEventListener('submit', function(e) {
         await window.renderCashDeskWorkspace('1_DAILY_CASH_BOX');
     };
 
+    window.cdSetBoxYm = function(ym) { _cdState.boxFilterYm = ym; drawExcelMasterUI(); };
+    window.cdSelectNoteGalla = function(gk) {
+        _cdState.noteGalla = gk || 'BANK_CASH';
+        var gInfo = ((_cdState.wsData && _cdState.wsData.galla_breakdown_map) || {})[_cdState.noteGalla] || {};
+        if (gInfo.audit && gInfo.audit.saved && gInfo.audit.match_mode) {
+            _cdState.noteMatchMode = gInfo.audit.match_mode;
+        }
+        drawExcelMasterUI();
+    };
+    window.cdSetMatchMode = function(mm) { _cdState.noteMatchMode = mm || 'TODAY_NET'; drawExcelMasterUI(); };
+    window.emSelectSummaryGalla = function(g) { _cdState.sumGallaTab = g; _cdState.sumAuditDate = ''; drawExcelMasterUI(); };
+    window.emPickSummaryAuditRow = function(dt) { _cdState.sumAuditDate = dt; drawExcelMasterUI(); };
+    window.cdRecalcSummaryAudit = function(expVal) {
+        var phys = 0;
+        [500, 200, 100, 50, 20, 10].forEach(function(den) {
+            var tot = den * cdEvalMath((document.getElementById('sum_n' + den) || {}).value);
+            phys += tot;
+            var tEl = document.getElementById('sum_t' + den);
+            if (tEl) tEl.innerText = cdFmt(tot);
+        });
+        var coinsV = cdEvalMath((document.getElementById('sum_coins') || {}).value);
+        phys += coinsV;
+        if (document.getElementById('sum_tcoins')) document.getElementById('sum_tcoins').innerText = cdFmt(coinsV);
+        if (document.getElementById('sum_phys_tot')) document.getElementById('sum_phys_tot').innerText = cdFmt(phys);
+        var expN = Number(expVal !== undefined ? expVal : ((document.getElementById('sum_audit_exp') || {}).getAttribute('data-exp') || 0));
+        var df = phys - expN;
+        var dfEl = document.getElementById('sum_diff_val');
+        if (dfEl) { dfEl.innerText = cdFmt(df); dfEl.style.color = Math.abs(df) < 1 ? '#15803d' : (df > 0 ? '#0284c7' : '#dc2626'); }
+    };
+    window.cdSaveSummaryAudit = async function(gKey, aDate) {
+        var payload = {
+            shop_id: getSid(), edition: _cdState.edition, box_date: aDate || _cdState.date,
+            galla_key: gKey, match_mode: 'CUMULATIVE',
+            n500: (document.getElementById('sum_n500') || {}).value || '0',
+            n200: (document.getElementById('sum_n200') || {}).value || '0',
+            n100: (document.getElementById('sum_n100') || {}).value || '0',
+            n50: (document.getElementById('sum_n50') || {}).value || '0',
+            n20: (document.getElementById('sum_n20') || {}).value || '0',
+            n10: (document.getElementById('sum_n10') || {}).value || '0',
+            coins: (document.getElementById('sum_coins') || {}).value || '0'
+        };
+        var r = await fetch(getApiBase() + '/api/excel/galla-audit-save', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        var d = await r.json();
+        alert(d.msg || 'સેવ થયું!');
+        await window.renderCashDeskWorkspace('03_4GALLA_SUMMARY');
+    };
+
     window.cdRecalcNotes = function() {
         var phys = 0;
         [500, 200, 100, 50, 20, 10].forEach(function(den) {
@@ -7280,13 +7490,17 @@ document.addEventListener('submit', function(e) {
         var coinsV = cdEvalMath((document.getElementById('cd_coins') || {}).value);
         phys += coinsV;
         if (document.getElementById('cd_tcoins')) document.getElementById('cd_tcoins').innerText = cdFmt(coinsV);
-        var bookClosing = (_cdState.wsData && _cdState.wsData.active_box) ? Number(_cdState.wsData.active_box.closing_cash || 0) : 0;
-        var cashDiff = phys > 0 ? (phys - bookClosing) : 0;
+        var selG = _cdState.noteGalla || 'BANK_CASH';
+        var mMode = _cdState.noteMatchMode || 'TODAY_NET';
+        var gMap = (_cdState.wsData && _cdState.wsData.galla_breakdown_map) || {};
+        var gInfo = gMap[selG] || {};
+        var bookTarget = (mMode === 'TODAY_NET') ? Number(gInfo.today_net || 0) : Number(gInfo.closing !== undefined ? gInfo.closing : ((_cdState.wsData && _cdState.wsData.active_box) ? _cdState.wsData.active_box.closing_cash : 0));
+        var cashDiff = phys > 0 ? (phys - bookTarget) : 0;
         var apxV = cdEvalMath((document.getElementById('cd_apx_amt') || {}).value);
-        var apxBase = phys > 0 ? phys : bookClosing;
+        var apxBase = phys > 0 ? phys : bookTarget;
         var diffV = apxV > 0 ? (apxV - apxBase) : 0;
         if (document.getElementById('cd_phys_tot')) document.getElementById('cd_phys_tot').innerText = cdFmt(phys);
-        if (document.getElementById('cd_comp_tot')) document.getElementById('cd_comp_tot').innerText = cdFmt(bookClosing);
+        if (document.getElementById('cd_comp_tot')) document.getElementById('cd_comp_tot').innerText = cdFmt(bookTarget);
         var cdEl = document.getElementById('cd_cash_diff');
         if (cdEl) { cdEl.innerText = cdFmt(cashDiff); cdEl.style.color = Math.abs(cashDiff) < 0.01 ? '#15803d' : (cashDiff > 0 ? '#0284c7' : '#dc2626'); }
         var dfEl = document.getElementById('cd_diff_val');
@@ -7294,8 +7508,11 @@ document.addEventListener('submit', function(e) {
     };
 
     window.cdSaveEod = async function() {
+        var selG = _cdState.noteGalla || 'BANK_CASH';
+        var mMode = _cdState.noteMatchMode || 'TODAY_NET';
         var payload = {
-            shop_id: getSid(), box_date: _cdState.date,
+            shop_id: getSid(), edition: _cdState.edition, box_date: _cdState.date,
+            galla_key: selG, match_mode: mMode,
             n500: (document.getElementById('cd_n500') || {}).value || '0',
             n200: (document.getElementById('cd_n200') || {}).value || '0',
             n100: (document.getElementById('cd_n100') || {}).value || '0',
@@ -7306,11 +7523,17 @@ document.addEventListener('submit', function(e) {
             apx_closing_amt: (document.getElementById('cd_apx_amt') || {}).value || '0',
             bank_cash_reserved: (document.getElementById('cd_bank_res') || {}).value || '0'
         };
-        var r = await fetch(getApiBase() + '/api/excel/eod', {
+        var r = await fetch(getApiBase() + '/api/excel/galla-audit-save', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         var d = await r.json();
+        if (selG === 'BANK_CASH' || selG === 'ALL_GALLAS') {
+            await fetch(getApiBase() + '/api/excel/eod', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(function(){});
+        }
         alert(d.msg || 'સેવ થયું!');
         await window.renderCashDeskWorkspace('1_DAILY_CASH_BOX');
     };
