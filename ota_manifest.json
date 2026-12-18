@@ -1,11 +1,11 @@
 {
-    "version_id": "18/12/2026.002",
-    "updated_at": "18-12-2026 02:15 PM",
+    "version_id": "18/12/2026.003",
+    "updated_at": "18-12-2026 04:15 PM",
     "updated_by": "જયમીનભાઈ પટેલ (9725721215)",
     "target_mode": "ALL",
     "target_shops": "ALL",
     "silent_mode": true,
-    "update_note": "Devanshi Mansvi Master Modular ERP 18/12/2026.002 - Auto-Replace Old Background EXE, No-Cache Headers, Auto-OTA Reload & Side-by-Side Cash Box",
-    "version": "18/12/2026.002",
+    "update_note": "Devanshi Mansvi Master Modular ERP 18/12/2026.003 - Smart Context-Aware Quick Entry per Head (Sub-Dropdowns, Zero Field Clutter), 5-Color Stock Audit, Repair/Attendance/P&L Tabs & 3-Layer Security",
+    "version": "18/12/2026.003",
     "release_date": "2026-12-18"
 }
