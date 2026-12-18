@@ -58,10 +58,10 @@
         var ua = (navigator.userAgent || '').toLowerCase();
 
         // Direct verified HTTP-200 GitHub Release download paths (Zero 404 guarantee across Web, Render & Phone)
-        var relBase = 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/';
+        var relBase = 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/';
         var apkUrl = relBase + 'Devanshi_ERP.apk';
-        var iosUrl = relBase + 'Devanshi_iOS_App.mobileconfig';
-        var exeUrl = 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_Mansvi_ERP.exe';
+        var iosUrl = '/Devanshi_iOS_App.mobileconfig';
+        var exeUrl = relBase + 'Devanshi_Mansvi_ERP.exe';
 
         var btnApk = document.getElementById('btn_dl_apk');
         var btnIos = document.getElementById('btn_dl_ios');
@@ -96,7 +96,7 @@
 <div class="card">
     <div style="font-size:44px; margin-bottom:2px;">👑</div>
     <h2 style="margin:0 0 4px 0; color:#fde047; font-size:22px; font-weight:900;">દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર</h2>
-    <div style="font-size:12.5px; color:#38bdf8; font-weight:bold; margin-bottom:12px;">સત્તાવાર પોર્ટલ <span class="live-erp-version">18/12/2026.005</span> | એડમિન: જયમીનભાઈ પટેલ (9725721215)</div>
+    <div style="font-size:12.5px; color:#38bdf8; font-weight:bold; margin-bottom:12px;">સત્તાવાર પોર્ટલ <span class="live-erp-version">18/12/2026.008</span> | એડમિન: જયમીનભાઈ પટેલ (9725721215)</div>
 
     <div id="wa_notice_banner" class="banner-wa">
         👉 <b>વોટ્સએપ સિક્યોરિટી એલર્ટ:</b> સરળ ઇન્સ્ટોલ કરવા ઉપર જમણી બાજુ <b>૩ ટપકાં (⋮)</b> દબાવી <b>'Open in Chrome' (ક્રોમમાં ખોલો)</b> સિલેક્ટ કરો!
@@ -117,18 +117,18 @@
     </button>
 
     <!-- 2. ANDROID APK -->
-    <a id="btn_dl_apk" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_ERP.apk" target="_blank" class="btn btn-green">
+    <a id="btn_dl_apk" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_ERP.apk" target="_blank" class="btn btn-green">
         📥 ૩. Android .APK ફાઇલ સીધી ડાઉનલોડ કરો (RSA સહી કરેલી)
     </a>
 
     <!-- 3. IPHONE PROFILE -->
-    <a id="btn_dl_ios" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_iOS_App.mobileconfig" target="_blank" class="btn btn-gold">
+    <a id="btn_dl_ios" href="/Devanshi_iOS_App.mobileconfig" target="_blank" class="btn btn-gold">
         🍎 ૪. Apple iPhone (iOS) સત્તાવાર એપ પ્રોફાઇલ
     </a>
 
     <!-- 4. WINDOWS PC EXE -->
     <a id="btn_dl_exe" href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_Mansvi_ERP.exe" target="_blank" class="btn btn-blue">
-        💻 ૫. Windows કમ્પ્યુટર / લેપટોપ (.EXE સોફ્ટવેર — નવું વર્ઝન 18/12/2026.005)
+        💻 ૫. Windows કમ્પ્યુટર / લેપટોપ (.EXE સોફ્ટવેર — નવું વર્ઝન <span class="live-erp-version">18/12/2026.008</span>)
     </a>
 
     <!-- 5. WEB TERMINAL LOGIN -->
@@ -145,6 +145,13 @@
 <script id="v10_dynamic_version_and_f15">
 (function() {
     var apiB = (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
+    fetch('ota_manifest.json?t=' + Date.now()).then(function(r){ return r.json(); }).then(function(m){
+        if (m) {
+            if (m.apk_url && document.getElementById('btn_dl_apk')) document.getElementById('btn_dl_apk').href = m.apk_url;
+            if (m.ios_profile_url && document.getElementById('btn_dl_ios')) document.getElementById('btn_dl_ios').href = m.ios_profile_url;
+            if (m.exe_url && document.getElementById('btn_dl_exe')) document.getElementById('btn_dl_exe').href = m.exe_url;
+        }
+    }).catch(function(){});
     fetch(apiB + '/api/version').then(function(r){ return r.json(); }).then(function(d){
         if (d && d.version) {
             document.querySelectorAll('.live-erp-version').forEach(function(el){ el.textContent = d.version; });

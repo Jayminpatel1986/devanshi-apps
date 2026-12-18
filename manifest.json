@@ -2,7 +2,7 @@
   "name": "દેવાંશી મનસ્વી માસ્ટર ERP",
   "short_name": "દેવાંશી ERP",
   "description": "3-in-1 Official Mobile & Cloud ERP (સત્તાવાર પોર્ટલ)",
-  "start_url": "index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#091224",
@@ -21,5 +21,5 @@
       "purpose": "any maskable"
     }
   ],
-  "version": "06/12/2026.001"
+  "version": "18/12/2026.008"
 }

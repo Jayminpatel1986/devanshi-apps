@@ -1,11 +1,14 @@
 {
-    "version_id": "18/12/2026.005",
-    "updated_at": "18-12-2026 05:35 PM",
+    "version_id": "18/12/2026.008",
+    "updated_at": "18-12-2026 08:30 PM",
     "updated_by": "જયમીનભાઈ પટેલ (9725721215)",
     "target_mode": "ALL",
     "target_shops": "ALL",
     "silent_mode": true,
-    "update_note": "Devanshi Mansvi Master Modular ERP 18/12/2026.005 - Clean APX Separation (Bank Cash Only), Clean Accounting Terminology & VENDOR_BAKI Head",
-    "version": "18/12/2026.005",
+    "update_note": "Devanshi Mansvi Master Modular ERP 18/12/2026.008 - Staff Designations (નામ (હોદ્દો)), 5-Role Strict Access, 100% Mobile Responsive, 1-Tap PWA Install, iOS Mobileconfig & Barcode Scanner Fallback",
+    "version": "18/12/2026.008",
+    "apk_url": "https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_ERP.apk",
+    "ios_profile_url": "/Devanshi_iOS_App.mobileconfig",
+    "exe_url": "https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_Mansvi_ERP.exe",
     "release_date": "2026-12-18"
 }

@@ -47,13 +47,27 @@
     window.getAdminSessionPin = function() {
         return localStorage.getItem('dm_trusted_master_pin_v10') || sessionStorage.getItem('dm_admin_session_pin') || '';
     };
-    // Auto-route all relative fetch('/...') calls to Render when hosted on GitHub Pages or APK file://
+    window.getAdminSessionToken = function() {
+        return sessionStorage.getItem('dm_admin_session_token') || localStorage.getItem('dm_admin_session_token') || '';
+    };
+    // Auto-route all relative fetch('/...') calls to Render when hosted on GitHub Pages or APK file:// + inject Master Auth Headers
     (function() {
         var origFetch = window.fetch;
         window.fetch = function(input, init) {
             var isCloudOrApk = (window.location.protocol === 'file:' || window.location.hostname.indexOf('github.io') !== -1);
+            var urlStr = (typeof input === 'string') ? input : ((input && input.url) || '');
             if (isCloudOrApk && typeof input === 'string' && input.startsWith('/')) {
                 input = window.ADMIN_API_BASE + input;
+                urlStr = input;
+            }
+            var admPin = window.getAdminSessionPin();
+            var admTok = window.getAdminSessionToken();
+            if ((admPin || admTok) && urlStr && urlStr.indexOf('/api/') !== -1) {
+                init = Object.assign({}, init || {});
+                var hdrs = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+                if (admPin && !hdrs.has('X-Master-Pin')) hdrs.set('X-Master-Pin', admPin);
+                if (admTok && !hdrs.has('X-Session-Token')) hdrs.set('X-Session-Token', admTok);
+                init.headers = hdrs;
             }
             return origFetch.call(this, input, init);
         };
@@ -155,10 +169,15 @@ async function verifyAdminMasterPin() {
             localStorage.setItem('dm_trusted_master_pin_v10', p);
             sessionStorage.setItem('dm_admin_unlocked', '1');
             sessionStorage.setItem('dm_admin_session_pin', p);
+            if (d.token || d.session_token) {
+                localStorage.setItem('dm_admin_session_token', d.token || d.session_token);
+                sessionStorage.setItem('dm_admin_session_token', d.token || d.session_token);
+            }
             document.getElementById('jaymin_pin_lock_screen').style.display = 'none';
             if (errEl) errEl.style.display = 'none';
             // Populate hidden pin fields dynamically for authenticated session
             document.querySelectorAll('input[type="hidden"][name="pin"]').forEach(function(el) { el.value = p; });
+            if (typeof loadPendingAdminSignups === 'function') loadPendingAdminSignups(false);
         } else {
             if (errEl) { errEl.textContent = '❌ ખોટો માસ્ટર પિન! કૃપા કરીને ફરી પ્રયત્ન કરો.'; errEl.style.display = 'block'; }
         }
@@ -360,7 +379,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button type="button" onclick="shareWhatsAppSmartLinkFromAdmin()" style="background:#25D366; color:#0f172a; border:2px solid #fde047; padding:5px 14px; border-radius:5px; font-weight:900; font-size:12px; cursor:pointer;">📲 ૧-ક્લિક: WhatsApp પર દુકાનદારને 3-in-1 સોફ્ટવેર લિંક મોકલો</button>
                     <a href="download.html" target="_blank" style="background:#16a34a; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">🌐 3-in-1 ડાઉનલોડ હબ ખોલો (/download)</a>
-                    <a href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.11.23_V9_FINAL/Devanshi_ERP.apk" style="background:#0284c7; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">📱 ડાયરેક્ટ .APK ડાઉનલોડ</a>
+                    <a href="https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_ERP.apk" style="background:#0284c7; color:white; padding:5px 12px; border-radius:5px; text-decoration:none; font-weight:bold; font-size:11.5px;">📱 ડાયરેક્ટ .APK ડાઉનલોડ</a>
                 </div>
             </div>
             <div style="max-height:175px; overflow-y:auto;">
@@ -1349,6 +1368,7 @@ async function handleWhatsAppDirectAction(act, shopId) {
             if (tEl) tEl.style.display = 'none';
         }
         function pollLiveCloudSignups() {
+            if (!window.getAdminSessionPin() && !window.getAdminSessionToken()) return;
             fetch('/api/poll-live-signups').then(r => r.json()).then(d => {
                 if (d && (d.new_added > 0 || d.total_shops > _knownShopCount || d.unread_notifs > _knownNotifCount)) {
                     _knownShopCount = d.total_shops;
@@ -1562,6 +1582,10 @@ async function handleWhatsAppDirectAction(act, shopId) {
 async function loadPendingAdminSignups(isUserRefresh) {
     var box = document.getElementById('admin_pending_signups_box');
     if (!box) return;
+    if (!window.getAdminSessionPin() && !window.getAdminSessionToken()) {
+        box.innerHTML = '<div style="text-align:center; padding:12px; color:#fbbf24;">🔒 પેન્ડિંગ અરજીઓ જોવા પહેલા માસ્ટર પિન અનલૉક કરો.</div>';
+        return;
+    }
     box.innerHTML = '<div style="text-align:center; padding:15px; color:#38bdf8;">🔄 લાઈવ ક્લાઉડ સર્વર પરથી પેન્ડિંગ સાઇન-અપ અરજીઓ ચેક થઈ રહી છે...</div>';
 
     var allSignups = [];
