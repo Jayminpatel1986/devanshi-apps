@@ -12,25 +12,78 @@
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
 <script id="erp_cloud_api_router_v2026">
 (function() {
+  var CLOUD_URL = 'https://devanshi-mansvi-software-5agh.onrender.com';
   var _isLocalHost = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-  var _savedBase = localStorage.getItem('erp_cloud_api_base') || '';
-  if (_savedBase && /devanshi-mansvi-erp\.onrender\.com|devanshi-mansvi-software\.onrender\.com/i.test(_savedBase)) { _savedBase = 'https://devanshi-mansvi-software-5agh.onrender.com'; localStorage.setItem('erp_cloud_api_base', _savedBase); }
-  window.DEFAULT_RENDER_URL = _isLocalHost ? window.location.origin : (_savedBase || 'https://devanshi-mansvi-software-5agh.onrender.com');
-  var DEFAULT_RENDER_URL = window.DEFAULT_RENDER_URL;
-  window.ERP_API_BASE = _isLocalHost ? window.location.origin : (window.ERP_API_BASE || DEFAULT_RENDER_URL);
+  localStorage.setItem('erp_cloud_api_base', CLOUD_URL);
+  window.DEFAULT_RENDER_URL = CLOUD_URL;
+  var DEFAULT_RENDER_URL = CLOUD_URL;
+  window.ERP_API_BASE = CLOUD_URL;
+  window.getCloudLicensingBase = function() { return CLOUD_URL; };
+  window.__DM_OFFLINE_MODE__ = false;
+
+  function _updateConnPill() {
+    var el = document.getElementById('dm_conn_pill');
+    if (!el) return;
+    var q = [];
+    try { q = JSON.parse(localStorage.getItem('dm_offline_sync_q') || '[]'); } catch(_qe) {}
+    if (window.__DM_OFFLINE_MODE__) {
+      el.innerHTML = '📡 ઓફલાઇન મોડ (લોકલ ચાલુ' + (q.length ? ' | સિંક બાકી: ' + q.length : '') + ')';
+      el.style.background = '#b45309';
+    } else {
+      el.innerHTML = '☁️ સેન્ટ્રલ સર્વર લાઈવ (સુરક્ષિત)';
+      el.style.background = '#047857';
+    }
+  }
+  window.dmUpdateConnPill = _updateConnPill;
+
+  window.dmFlushOfflineQueue = async function() {
+    if (!window.__DM_NATIVE_FETCH__) return;
+    try {
+      var h = await window.__DM_NATIVE_FETCH__(CLOUD_URL + '/health', { method: 'GET' });
+      if (!h || !h.ok) return;
+      window.__DM_OFFLINE_MODE__ = false;
+      var q = [];
+      try { q = JSON.parse(localStorage.getItem('dm_offline_sync_q') || '[]'); } catch(_qe) {}
+      if (q.length) {
+        var rem = [];
+        for (var i = 0; i < q.length; i++) {
+          try {
+            var r = await window.__DM_NATIVE_FETCH__(CLOUD_URL + q[i].path, {
+              method: q[i].method || 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: q[i].body
+            });
+            if (!r || r.status >= 500) rem.push(q[i]);
+          } catch(_e) { rem.push(q[i]); }
+        }
+        localStorage.setItem('dm_offline_sync_q', JSON.stringify(rem));
+      }
+      _updateConnPill();
+    } catch(_he) {}
+  };
+
   if (window.fetch && !window.__erpFetchWrapped) {
     window.__erpFetchWrapped = true;
     var _origFetch = window.fetch.bind(window);
+    window.__DM_NATIVE_FETCH__ = _origFetch;
     var _apiRx = /^\/(?:api|save-|delete-|register-store|store-setup|undo-|import-|reset-|master-|cloud-|upload-|carry-forward-|update-|approve-)/;
     window.fetch = function(input, init) {
+      var reqPath = '';
+      var isBackendCall = false;
       try {
-        var base = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || '').replace(/\/$/, '');
-        var isBackendCall = false;
+        var base = (window.__DM_OFFLINE_MODE__ && _isLocalHost) ? window.location.origin : CLOUD_URL;
         if (typeof input === 'string') {
-          if (base && _apiRx.test(input)) {
+          if (_apiRx.test(input)) {
+            reqPath = input;
             input = base + input;
             isBackendCall = true;
-          } else if (base && input.indexOf(base + '/') === 0) {
+          } else if (input.indexOf(CLOUD_URL + '/') === 0) {
+            reqPath = input.slice(CLOUD_URL.length);
+            if (window.__DM_OFFLINE_MODE__ && _isLocalHost) input = window.location.origin + reqPath;
+            isBackendCall = true;
+          } else if (_isLocalHost && input.indexOf(window.location.origin + '/') === 0 && _apiRx.test(input.slice(window.location.origin.length))) {
+            reqPath = input.slice(window.location.origin.length);
+            if (!window.__DM_OFFLINE_MODE__) input = CLOUD_URL + reqPath;
             isBackendCall = true;
           }
         }
@@ -50,8 +103,28 @@
           }
         }
       } catch(e) {}
-      return _origFetch(input, init);
+      var p = _origFetch(input, init);
+      if (isBackendCall && _isLocalHost && reqPath && !window.__DM_OFFLINE_MODE__ && reqPath !== '/health') {
+        return p.catch(function(netErr) {
+          window.__DM_OFFLINE_MODE__ = true;
+          try {
+            var m = String((init && init.method) || 'GET').toUpperCase();
+            if (m === 'POST' && init && typeof init.body === 'string' && /^\/api\/excel\/(?:entry|tally-sale|tally-purchase|eod|box\/create|setup-save)/.test(reqPath)) {
+              var q = JSON.parse(localStorage.getItem('dm_offline_sync_q') || '[]');
+              q.push({ path: reqPath, method: m, body: init.body });
+              localStorage.setItem('dm_offline_sync_q', JSON.stringify(q.slice(-100)));
+            }
+          } catch(_qe) {}
+          _updateConnPill();
+          return _origFetch(window.location.origin + reqPath, init);
+        });
+      }
+      return p;
     };
+  }
+  if (_isLocalHost) {
+    window.addEventListener('online', function() { window.dmFlushOfflineQueue(); });
+    setInterval(function() { if (window.__DM_OFFLINE_MODE__ || (localStorage.getItem('dm_offline_sync_q') || '[]').length > 2) window.dmFlushOfflineQueue(); }, 30000);
   }
 })();
 
@@ -338,49 +411,63 @@ async function doShopLogin() {
     }
 
     try {
-        // 1. Live Render Server Verification first (with 1 cold-start retry on network/502+)
-        var _cBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software-5agh.onrender.com';
+        // 1. Central Cloud Server Verification first (all shop data stays on server)
+        var _cBase = 'https://devanshi-mansvi-software-5agh.onrender.com';
         var _isLocal = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-        if (_isLocal && _cBase && _cBase !== apiBase) {
+        var resp = null;
+        var netFail = false;
+        var rawFetch = window.__DM_NATIVE_FETCH__ || window.fetch.bind(window);
+        for (var attempt = 0; attempt < 2; attempt++) {
             try {
-                var cr = await fetch(_cBase + '/api/shop-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal }) });
-                if (cr && cr.status !== 404 && cr.status !== 405) {
-                    var crj = null; try { crj = await cr.json(); } catch(ce) {}
-                    if (crj && crj.ok) { openSampleStore((crj.shop_id || sid).toUpperCase(), crj); return false; }
-                    if (cr.status === 401 || cr.status === 403) { alert('⚠️ ' + ((crj && (crj.error || crj.msg)) || 'Access denied')); if (passInput) passInput.focus(); return false; }
+                resp = await rawFetch(_cBase + '/api/shop-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
+                });
+                if (resp && resp.status >= 502 && attempt === 0) {
+                    await new Promise(function(res) { setTimeout(res, 2500); });
+                    continue;
                 }
-            } catch(ce) {}
+                break;
+            } catch (netErr) {
+                resp = null;
+                if (attempt === 0) await new Promise(function(res) { setTimeout(res, 2000); });
+                else netFail = true;
+            }
         }
-        if (apiBase) {
-            var resp = null;
-            for (var attempt = 0; attempt < 2; attempt++) {
+        if (resp && resp.status !== 405) {
+            var rj = null;
+            try { rj = await resp.json(); } catch(je) {}
+            if (rj && rj.ok) {
+                window.__DM_OFFLINE_MODE__ = false;
                 try {
-                    resp = await fetch(apiBase + '/api/shop-login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
-                    });
-                    if (resp && resp.status >= 502 && attempt === 0) {
-                        await new Promise(function(res) { setTimeout(res, 2500); });
-                        continue;
-                    }
-                    break;
-                } catch (netErr) {
-                    if (attempt === 0) await new Promise(function(res) { setTimeout(res, 2500); });
-                }
+                    var cacheList = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
+                    var cacheSid = (rj.shop_id || sid).toUpperCase();
+                    var idx = cacheList.findIndex(function(x){ return (x.shop_id || '').toUpperCase() === cacheSid; });
+                    var rec = { shop_id: cacheSid, store_name: rj.store_name || cacheSid, owner_name: rj.owner_name || '', owner_user_id: rj.user_id || shopVal, password: passVal, store_mode: rj.store_mode || 'RETAIL_STANDALONE', license_status: 'ACTIVE', validity_to: rj.validity_to || '' };
+                    if (idx >= 0) cacheList[idx] = Object.assign({}, cacheList[idx], rec); else cacheList.push(rec);
+                    localStorage.setItem('dm_local_signups_v3', JSON.stringify(cacheList));
+                } catch(_ce) {}
+                openSampleStore((rj.shop_id || sid).toUpperCase(), rj);
+                return false;
+            } else if (rj && (rj.error || rj.msg)) {
+                alert('⚠️ ' + (rj.error || rj.msg));
+                if (passInput) passInput.focus();
+                return false;
             }
-            if (resp && resp.status !== 404 && resp.status !== 405) {
-                var rj = null;
-                try { rj = await resp.json(); } catch(je) {}
-                if (rj && rj.ok) {
-                    openSampleStore((rj.shop_id || sid).toUpperCase(), rj);
-                    return false;
-                } else if (rj && (rj.error || rj.msg)) {
-                    alert('⚠️ ' + (rj.error || rj.msg));
-                    if (passInput) passInput.focus();
-                    return false;
+        }
+        if (_isLocal && (netFail || !resp)) {
+            window.__DM_OFFLINE_MODE__ = true;
+            try {
+                var locR = await rawFetch(window.location.origin + '/api/shop-login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
+                });
+                if (locR) {
+                    var lrj = await locR.json().catch(function(){ return null; });
+                    if (lrj && lrj.ok) { openSampleStore((lrj.shop_id || sid).toUpperCase(), lrj); return false; }
                 }
-            }
+            } catch(_le) {}
         }
 
         // 2. Offline fallback for locally registered client stores (Owner + Partners)
@@ -803,7 +890,8 @@ function renderMasterTable(containerId, type, title) {
     items.forEach(function(item, idx) {
         html += '<tr><td>' + (idx + 1) + '</td><td><b>' + item + '</b></td><td style="text-align:center;">' +
             '<button type="button" onclick="editMasterItem(\'' + type + '\', ' + idx + ')" style="background:#0284c7; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer; font-size:11px; margin-right:4px;">✏️ એડિટ</button>' +
-            '<button type="button" onclick="deleteMasterItem(\'' + type + '\', ' + idx + ')" style="background:#dc2626; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer; font-size:11px;">🗑️ ડિલીટ</button>' +
+            '<span id="dm_conn_pill" style="padding:4px 9px;border-radius:12px;font-size:10.5px;font-weight:900;color:white;background:' + (window.__DM_OFFLINE_MODE__ ? '#b45309' : '#047857') + ';">' + (window.__DM_OFFLINE_MODE__ ? '📡 ઓફલાઇન મોડ (લોકલ ચાલુ)' : '☁️ સેન્ટ્રલ સર્વર લાઈવ (સુરક્ષિત)') + '</span>' +
+                    '<button type="button" onclick="deleteMasterItem(\'' + type + '\', ' + idx + ')" style="background:#dc2626; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer; font-size:11px;">🗑️ ડિલીટ</button>' +
             '</td></tr>';
     });
     html += '</tbody></table>';
@@ -5433,7 +5521,7 @@ document.addEventListener('submit', function(e) {
 <script id="v11_cash_desk_engine">
 (function() {
     var _isLoc = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-    var apiB = _isLoc ? window.location.origin : (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
+    var apiB = (window.__DM_OFFLINE_MODE__ && _isLoc) ? window.location.origin : (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
     fetch(apiB + '/api/version').then(function(r){ return r.json(); }).then(function(d){
         if (d && d.version) {
             document.querySelectorAll('.live-erp-version').forEach(function(el){ el.textContent = d.version; });
@@ -5526,10 +5614,10 @@ document.addEventListener('submit', function(e) {
     }
 
     function getApiBase() {
-        if (/^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '')) {
+        if (window.__DM_OFFLINE_MODE__ && /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '')) {
             return window.location.origin;
         }
-        return (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || '').replace(/\/+$/, '');
+        return (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
     }
 
     function getSid() {
@@ -5539,7 +5627,9 @@ document.addEventListener('submit', function(e) {
     function getDefaultEdition(sid) {
         var saved = localStorage.getItem('dm_excel_edition_' + sid);
         if (saved === 'MANSHVI_RETAIL' || saved === 'DEVANSHI_V11') return saved;
-        return (sid === 'DEVANSHI' || sid === 'FRANCHISE_HO' || sid === 'FRANCHISE_MASTER') ? 'DEVANSHI_V11' : 'MANSHVI_RETAIL';
+        var stMode = (window.__ACTIVE_STORE_MODE__ || localStorage.getItem('dm_store_mode_' + sid) || '').toUpperCase();
+        if (stMode.indexOf('FRANCHISE') !== -1 || sid === 'DEVANSHI' || sid === 'FRANCHISE_HO' || sid === 'FRANCHISE_MASTER') return 'DEVANSHI_V11';
+        return 'MANSHVI_RETAIL';
     }
 
     var _cdState = {
@@ -5603,6 +5693,7 @@ document.addEventListener('submit', function(e) {
         var L = _cdState.ledgers || {};
         var pendDue = (L.outstanding || []).filter(function(x){ return x.net > 0; }).length;
         var inStk = (L.live_stock || []).filter(function(x){ return (x.status || '').toUpperCase() === 'IN_STOCK'; }).length;
+        var docCnt = (L.docs || []).length;
         var tabs = [
             ['1_DAILY_CASH_BOX', '📒 1_DAILY_CASH_BOX'],
             ['01_SEARCH_360', '🔍 01_SEARCH_360 (પાર્ટી ઇન્ડેક્સ)'],
@@ -5616,6 +5707,8 @@ document.addEventListener('submit', function(e) {
         }
         tabs.push(
             ['13_VENDOR_PAYABLE', '🏢 13_VENDOR_PAYABLE'],
+            ['21_DOCUMENT_VAULT', '📁 21_DOC_VAULT (' + docCnt + ')'],
+            ['20_FINANCE_DO', '💳 20_FINANCE_DO'],
             ['16_UCHHINA_LEDGER', '🤝 16_UCHHINA_LEDGER'],
             ['05_DIGITAL_CARD', '💳 05_DIGITAL / UPI'],
             ['06_EXPENSE_LEDGER', '☕ 06_EXPENSE'],
@@ -5626,7 +5719,6 @@ document.addEventListener('submit', function(e) {
         );
         if (isRetail) {
             tabs.push(['19_PURCHASE_GST', '🧾 19_PURCHASE_GST']);
-            tabs.push(['20_FINANCE_DO', '💳 20_FINANCE_DO']);
             tabs.push(['22_GST_INVOICE_PRINT', '🖨️ 22_GST_INVOICE']);
         }
         tabs.push(['00_SETUP', '⚙️ 00_SETUP (માસ્ટર & ડ્રોપડાઉન)']);
@@ -5665,19 +5757,36 @@ document.addEventListener('submit', function(e) {
             return '<button type="button" onclick="window.cdSwitchTab(\'' + t[0] + '\')" style="padding:6px 10px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer; white-space:nowrap; border:1.5px solid ' + (act ? '#fde047' : '#334155') + '; background:' + (act ? '#eab308' : '#1e293b') + '; color:' + (act ? '#0f172a' : '#f8fafc') + ';">' + t[1] + '</button>';
         }).join('');
 
-        var sTitle = _cdState.shopName || window.__ACTIVE_STORE_NAME__ || (isRetail ? 'મનસ્વી મોબાઈલ રિટેલ (MANSHVI)' : 'દેવાંશી ૪-ગલ્લા કેશ માસ્ટર');
-        var sOwner = _cdState.ownerName || window.__ACTIVE_OWNER_NAME__ || 'જયમીનભાઈ પટેલ';
+        var isSampleStore = (sid === 'MANSHVI' || sid === 'DEVANSHI' || sid === 'FRANCHISE_MASTER');
+        var sTitle = _cdState.shopName || window.__ACTIVE_STORE_NAME__ || (sid === 'MANSHVI' ? 'મનસ્વી મોબાઈલ (સેમ્પલ)' : (sid === 'DEVANSHI' ? 'દેવાંશી ફ્રેન્ચાઈઝી (સેમ્પલ)' : sid));
+        var sOwner = _cdState.ownerName || window.__ACTIVE_OWNER_NAME__ || (isSampleStore ? 'જયમીનભાઈ પટેલ' : 'દુકાન માલિક');
+        var modeBadgeTxt = isSampleStore
+            ? (isRetail ? 'MANSHVI RETAIL SAMPLE' : 'DEVANSHI FRANCHISE SAMPLE')
+            : (isRetail ? 'રિટેલ મોબાઈલ સ્ટોર ERP' : 'ફ્રેન્ચાઈઝી સ્ટોર ERP');
+        var switcherBtns = isSampleStore
+            ? ('<button type="button" onclick="window.emSwitchEdition(\'MANSHVI_RETAIL\')" style="padding:5px 10px; border-radius:5px; font-weight:900; font-size:11px; cursor:pointer; border:1.5px solid ' + (isRetail ? '#fde047' : '#475569') + '; background:' + (isRetail ? '#15803d' : '#1e293b') + '; color:white;">🏪 મનસ્વી રિટેલ (સેમ્પલ)</button>' +
+               '<button type="button" onclick="window.emSwitchEdition(\'DEVANSHI_V11\')" style="padding:5px 10px; border-radius:5px; font-weight:900; font-size:11px; cursor:pointer; border:1.5px solid ' + (!isRetail ? '#fde047' : '#475569') + '; background:' + (!isRetail ? '#0284c7' : '#1e293b') + '; color:white;">🏢 દેવાંશી ફ્રેન્ચાઈઝી (સેમ્પલ)</button>' +
+               '<button type="button" onclick="window.emWipeSampleClean()" style="background:#b45309; color:#fef08a; border:1px solid #fde047; padding:5px 9px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer;" title="બધી ડમી એન્ટ્રી સાફ કરી ૪ ગલ્લા ₹0 કરો">🧼 ₹0 ક્લીન</button>')
+            : '';
+
+        var actionBarBtns = isRetail
+            ? ('<button type="button" onclick="window.openAiPurModal()" style="background:linear-gradient(135deg,#7c3aed,#5b21b6); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🤖 AI પરચેઝ બિલ રીડર (PDF/ફોટો)</button>' +
+               '<button type="button" onclick="window.openTallySaleModal()" style="background:linear-gradient(135deg,#15803d,#166534); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🧾 ટેલી વેચાણ (કેશ / ક્રેડિટ / ફાઇનાન્સ)</button>' +
+               '<button type="button" onclick="window.openFinDoModal()" style="background:linear-gradient(135deg,#0284c7,#1d4ed8); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">💳 ફાઇનાન્સ DO ઓટો-ફિલ</button>' +
+               '<button type="button" onclick="window.emQuickGstPrint()" style="background:#b45309; color:white; border:none; padding:7px 11px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🖨️ GST બિલ</button>' +
+               '<button type="button" onclick="window.openDocVaultModal()" style="background:#0f766e; color:white; border:none; padding:7px 11px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">📁 KYC / DO અપલોડ</button>')
+            : ('<button type="button" onclick="window.openDocVaultModal()" style="background:linear-gradient(135deg,#0f766e,#0d9488); color:white; border:none; padding:7px 14px; border-radius:5px; font-weight:900; font-size:12px; cursor:pointer;">📁 ડોક્યુમેન્ટ / KYC ફોટો / આધાર-પાન / DO અપલોડ & વ્યૂ</button>' +
+               '<button type="button" onclick="window.openFinDoModal()" style="background:linear-gradient(135deg,#0284c7,#1d4ed8); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">💳 ફાઇનાન્સ DO કોડ લુકઅપ / સેવ</button>');
 
         var html = '' +
-            // Top Excel Header Banner with Edition Switcher
+            // Top Excel Header Banner
             '<div style="background:#0b1528; color:white; padding:10px 14px; border-radius:8px; border:2px solid #0284c7; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
                 '<div>' +
-                    '<div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 ' + cdEsc(sTitle) + ' — <span style="color:#38bdf8;">' + (isRetail ? 'MANSHVI RETAIL V001' : 'DEVANSHI CASH MASTER V11') + '</span></div>' +
+                    '<div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 ' + cdEsc(sTitle) + ' — <span style="color:#38bdf8;">' + modeBadgeTxt + '</span></div>' +
                     '<div style="font-size:11px; color:#cbd5e1;">ઓનર: <b>' + cdEsc(sOwner) + '</b> | ID: <b>' + cdEsc(sid) + '</b> | બોક્સ #' + (box.box_no || 1) + ' ઓપનિંગ: <b style="color:#86efac;">' + cdFmt(box.opening_cash) + '</b> | ક્લોઝિંગ: <b style="color:#fde047;">' + cdFmt(box.closing_cash) + '</b></div>' +
                 '</div>' +
                 '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
-                    '<button type="button" onclick="window.emSwitchEdition(\'MANSHVI_RETAIL\')" style="padding:5px 10px; border-radius:5px; font-weight:900; font-size:11px; cursor:pointer; border:1.5px solid ' + (isRetail ? '#fde047' : '#475569') + '; background:' + (isRetail ? '#15803d' : '#1e293b') + '; color:white;">🏪 મનસ્વી રિટેલ (V001)</button>' +
-                    '<button type="button" onclick="window.emSwitchEdition(\'DEVANSHI_V11\')" style="padding:5px 10px; border-radius:5px; font-weight:900; font-size:11px; cursor:pointer; border:1.5px solid ' + (!isRetail ? '#fde047' : '#475569') + '; background:' + (!isRetail ? '#0284c7' : '#1e293b') + '; color:white;">🏢 દેવાંશી ૪-ગલ્લા (V11)</button>' +
+                    switcherBtns +
                     '<input type="date" value="' + cdEsc(_cdState.date) + '" onchange="window.cdChangeDate(this.value)" style="padding:4px 7px; border-radius:4px; border:1px solid #38bdf8; font-weight:bold; font-size:11.5px; width:132px;">' +
                     '<button type="button" onclick="window.emCreateNextBox()" style="background:#0f766e; color:#fef08a; border:1px solid #5eead4; padding:5px 9px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer;">➕ નવું ડે-બોક્સ</button>' +
                     '<button type="button" onclick="navigateSpa(\'/?sheet=GATEWAY\')" style="background:#334155; color:white; border:none; padding:5px 10px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer;">🏛️ ગેટવે</button>' +
@@ -5688,14 +5797,9 @@ document.addEventListener('submit', function(e) {
             // 4 Official Galla Cards
             '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(205px, 1fr)); gap:8px; margin-bottom:8px;">' + gCardsHtml + '</div>' +
 
-            // Excel Power Action Bar (AI Purchase, Tally Multi-IMEI Sale, Finance Approval DO, GST Print)
+            // Power Action Bar (Retail vs Franchise tailored)
             '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; background:#f8fafc; border:1.5px solid #cbd5e1; padding:7px 10px; border-radius:7px; margin-bottom:8px;">' +
-                '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                    '<button type="button" onclick="window.openAiPurModal()" style="background:linear-gradient(135deg,#7c3aed,#5b21b6); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🤖 AI પરચેઝ બિલ રીડર (PDF/ફોટો/ટેક્સ્ટ)</button>' +
-                    '<button type="button" onclick="window.openTallySaleModal()" style="background:linear-gradient(135deg,#15803d,#166534); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🧾 ટેલી / APX મલ્ટી-IMEI બિલ & સ્કેન</button>' +
-                    '<button type="button" onclick="window.openFinDoModal()" style="background:linear-gradient(135deg,#0284c7,#1d4ed8); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">💳 ફાઇનાન્સ એપ્રુવલ / DO કોડ ઓટો-ફિલ</button>' +
-                    '<button type="button" onclick="window.emQuickGstPrint()" style="background:#b45309; color:white; border:none; padding:7px 11px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🖨️ GST બિલ પ્રિન્ટ</button>' +
-                '</div>' +
+                '<div style="display:flex; gap:6px; flex-wrap:wrap;">' + actionBarBtns + '</div>' +
                 '<div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">' + boxPillsHtml + '</div>' +
             '</div>' +
 
@@ -5726,15 +5830,21 @@ document.addEventListener('submit', function(e) {
                 return ['<b>'+cdEsc(u.party)+'</b>', cdFmt(u.given_out), '<span style="color:#15803d;">'+cdFmt(u.recv_in)+'</span>', '<b style="color:'+(u.net>0?'#b45309':'#15803d')+';">'+cdFmt(u.net)+'</b>'];
             }));
         } else if (_cdState.tab === '05_DIGITAL_CARD') {
-            html += buildSimpleSheetHtml('💳 05_DIGITAL_CARD — UPI / POS કાર્ડ ટ્રેકર', ['તારીખ', 'ચેનલ', 'કાર્ડ / પાર્ટી', 'રેફ #', 'રકમ', 'કેશબેક', 'સ્થિતિ'], (L.digital_ledgers || []).map(function(x){
-                return [cdEsc(x.date), cdEsc(x.channel), cdEsc(x.holder), cdEsc(x.ref), '<b>'+cdFmt(x.gross)+'</b>', cdFmt(x.cashback), cdEsc(x.status)];
+            html += buildSimpleSheetHtml('💳 05_DIGITAL_CARD — UPI / POS કાર્ડ / SET CARD & કેશબેક ટ્રેકર', ['તારીખ', 'ચેનલ', 'કાર્ડ / બેંક', 'ગ્રાહક / પાર્ટી', 'રેફ #', 'રકમ', 'કેશબેક', 'સ્થિતિ', 'વિગત'], (L.digital_ledgers || []).map(function(x){
+                return [cdEsc(x.date), cdEsc(x.channel), '<b>'+cdEsc(x.card_bank || '-')+'</b>', cdEsc(x.holder), cdEsc(x.ref), '<b>'+cdFmt(x.gross)+'</b>', '<b style="color:#15803d;">'+cdFmt(x.cashback)+'</b>', cdEsc(x.status), cdEsc(x.remarks || '')];
             }));
         } else if (_cdState.tab === '06_EXPENSE_LEDGER') {
-            html += buildSimpleSheetHtml('☕ 06_EXPENSE_LEDGER — દૈનિક દુકાન & સ્ટાફ ખર્ચ', ['તારીખ', 'ખર્ચ હેડ', 'વ્યક્તિ', 'રકમ', 'વિગત'], (L.expenses || []).map(function(x){
+            var exStaffHtml = (L.ex_staff_summary || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + (L.ex_staff_summary || []).map(function(s){
+                return '<span style="background:#fef2f2;border:1px solid #fecaca;padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:800;color:#991b1b;">' + cdEsc(s.staff) + ': ' + cdFmt(s.total) + ' (' + s.cnt + ')</span>';
+            }).join('') + '</div>' : '';
+            html += exStaffHtml + buildSimpleSheetHtml('☕ 06_EXPENSE_LEDGER — દૈનિક દુકાન & સ્ટાફ ખર્ચ (EX)', ['તારીખ', 'ખર્ચ હેડ', 'વ્યક્તિ', 'રકમ', 'વિગત'], (L.expenses || []).map(function(x){
                 return [cdEsc(x.date), cdEsc(x.head), cdEsc(x.payer), '<b style="color:#dc2626;">'+cdFmt(x.amount)+'</b>', cdEsc(x.remarks)];
             }));
         } else if (_cdState.tab === '07_PROMOTER_INCENTIVE') {
-            html += buildSimpleSheetHtml('🏆 07_PROMOTER_INCENTIVE — પ્રમોટર & CF ઇન્સેન્ટિવ', ['તારીખ', 'પ્રમોટર / CF નામ', 'મોડેલ', 'રકમ', 'વિગત'], (L.promoters || []).map(function(x){
+            var pmSumHtml = (L.promoter_summary || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + (L.promoter_summary || []).map(function(p){
+                return '<span style="background:#fffbeb;border:1px solid #fde68a;padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:800;color:#92400e;">🏆 ' + cdEsc(p.name) + ': ' + cdFmt(p.total) + ' (' + p.cnt + ')</span>';
+            }).join('') + '</div>' : '';
+            html += pmSumHtml + buildSimpleSheetHtml('🏆 07_PROMOTER_INCENTIVE — પ્રમોટર & CF ઇન્સેન્ટિવ', ['તારીખ', 'પ્રમોટર / CF નામ', 'મોડેલ', 'રકમ', 'વિગત'], (L.promoters || []).map(function(x){
                 return [cdEsc(x.date), '<b>'+cdEsc(x.name)+'</b>', cdEsc(x.model), '<b style="color:#b45309;">'+cdFmt(x.amount)+'</b>', cdEsc(x.remarks)];
             }));
         } else if (_cdState.tab === '08_BANK_DEPOSITS') {
@@ -5742,11 +5852,14 @@ document.addEventListener('submit', function(e) {
                 return [cdEsc(x.date), '<b>'+cdEsc(x.bank)+'</b>', cdEsc(x.mop), '<b style="color:'+(x.amount>=0?'#15803d':'#dc2626')+';">'+cdFmt(x.amount)+'</b>', cdEsc(x.remarks)];
             }));
         } else if (_cdState.tab === '10_PROFIT_LEDGER') {
-            html += buildSimpleSheetHtml('💰 10_PROFIT_LEDGER — ગલ્લો ૪ ચોખ્ખો નફો', ['તારીખ', 'નફો જમા (+)', 'ઉપાડ (-)', 'વિગત'], (L.profit_ledger || []).map(function(x){
+            html += buildSimpleSheetHtml('💰 10_PROFIT_LEDGER — ગલ્લો ૪ ચોખ્ખો નફો / HISAB', ['તારીખ', 'નફો જમા (+)', 'ઉપાડ (-)', 'વિગત'], (L.profit_ledger || []).map(function(x){
                 return [cdEsc(x.date), '<b style="color:#15803d;">'+cdFmt(x.in_amt)+'</b>', '<b style="color:#dc2626;">'+cdFmt(x.out_amt)+'</b>', cdEsc(x.remarks)];
             }));
         } else if (_cdState.tab === '11_SALARY_LEDGER') {
-            html += buildSimpleSheetHtml('👔 11_SALARY_LEDGER — સ્ટાફ પગાર ખાતાવહી', ['તારીખ', 'સ્ટાફ નામ', 'પગાર', 'મોડ', 'નોંધ'], (L.salary || []).map(function(x){
+            var salSumHtml = (L.salary_summary || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + (L.salary_summary || []).map(function(s){
+                return '<span style="background:#eff6ff;border:1px solid #bfdbfe;padding:4px 9px;border-radius:5px;font-size:11.5px;font-weight:800;color:#1e3a8a;">👔 ' + cdEsc(s.staff) + ': ' + cdFmt(s.total) + '</span>';
+            }).join('') + '</div>' : '';
+            html += salSumHtml + buildSimpleSheetHtml('👔 11_SALARY_LEDGER — સ્ટાફ પગાર ખાતાવહી', ['તારીખ', 'સ્ટાફ નામ', 'પગાર', 'મોડ', 'નોંધ'], (L.salary || []).map(function(x){
                 return [cdEsc(x.date), '<b>'+cdEsc(x.staff)+'</b>', '<b style="color:#dc2626;">'+cdFmt(x.amount)+'</b>', cdEsc(x.mode), cdEsc(x.remarks)];
             }));
         } else if (_cdState.tab === '19_PURCHASE_GST') {
@@ -5761,6 +5874,8 @@ document.addEventListener('submit', function(e) {
             html += buildGstInvoiceHtml(_cdState.gstInv);
         } else if (_cdState.tab === '00_SETUP') {
             html += buildSetupMasterHtml(M, L);
+        } else if (_cdState.tab === '21_DOCUMENT_VAULT') {
+            html += buildDocVaultHtml(L);
         }
 
         html += buildModalsHtml(M, isRetail);
@@ -5819,15 +5934,16 @@ document.addEventListener('submit', function(e) {
             '<option value="0.Partner-Pocket">0.Partner-Pocket (₹0)</option>';
 
         var rowsHtml = entries.length ? entries.map(function(e) {
-            var isOut = e.amount > 0;
-            var amtColor = isOut ? '#dc2626' : '#15803d';
-            var amtPrefix = isOut ? '+' : '-';
-            var gstBtn = (e.bill_no && (e.category === 'RETAIL_SALE' || e.category === 'FINANCE_DO' || e.category === 'EXCHANGE'))
+            var isIn = e.amount < 0;
+            var amtColor = isIn ? '#15803d' : '#dc2626';
+            var amtPrefix = isIn ? '+' : '-';
+            var isNonCash = (e.galla_name || '').indexOf('0.') === 0;
+            var gstBtn = (e.bill_no && (e.category === 'RETAIL_SALE' || e.category === 'RETAIL_SALE_CASH' || e.category === 'RETAIL_SALE_CREDIT' || e.category === 'FINANCE_DO' || e.category === 'EXCHANGE'))
                 ? '<button type="button" onclick="window.emOpenGstBill(\'' + cdEsc(e.bill_no) + '\')" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 6px; border-radius:4px; font-size:10.5px; cursor:pointer;" title="GST બિલ પ્રિન્ટ">🖨️</button> '
                 : '';
             return '<tr style="border-bottom:1px solid #e2e8f0;">' +
                 '<td style="padding:5px; font-weight:bold; color:#64748b;">' + e.seq + '</td>' +
-                '<td style="padding:5px; font-weight:900; color:' + amtColor + '; white-space:nowrap;">' + amtPrefix + cdFmt(e.abs_amount) + '</td>' +
+                '<td style="padding:5px; font-weight:900; color:' + amtColor + '; white-space:nowrap;">' + amtPrefix + cdFmt(e.abs_amount) + (isNonCash ? '<div style="font-size:9px;color:#64748b;">નોન-કેશ</div>' : '') + '</td>' +
                 '<td style="padding:5px; text-align:left;"><b style="color:#0f172a;">' + cdEsc(e.account_name || '-') + '</b>' + (e.remarks ? ' — ' + cdEsc(e.remarks) : '') + (e.bill_no ? ' <span style="background:#e0f2fe;color:#0369a1;padding:1px 5px;border-radius:3px;font-size:10px;">#' + cdEsc(e.bill_no) + '</span>' : '') + (e.imei_csv ? '<div style="font-size:10px;color:#475569;">IMEI: ' + cdEsc(e.imei_csv) + '</div>' : '') + '</td>' +
                 '<td style="padding:5px; font-size:11px;"><b>' + cdEsc(e.entry_head) + '</b></td>' +
                 '<td style="padding:5px; font-size:11px; color:#0369a1; font-weight:700;">' + cdEsc(e.galla_label) + '</td>' +
@@ -5835,136 +5951,223 @@ document.addEventListener('submit', function(e) {
                 '<td style="padding:5px; font-weight:900; color:#0f2043;">' + cdFmt(e.running_balance) + '</td>' +
                 '<td style="padding:5px; white-space:nowrap;">' + gstBtn + '<button type="button" onclick="window.emEditEntry(' + e.id + ')" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; padding:2px 6px; border-radius:4px; font-size:10.5px; cursor:pointer;" title="એડિટ કરો">✏️</button> <button type="button" onclick="window.emDeleteEntry(' + e.id + ')" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:2px 6px; border-radius:4px; font-size:10.5px; cursor:pointer;" title="ડિલીટ કરો">🗑️</button></td>' +
             '</tr>';
-        }).join('') : '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:bold;">આ બોક્સમાં હજુ કોઈ એન્ટ્રી નથી — ઉપરના એન્ટ્રી બોક્સમાં પહેલી એન્ટ્રી સેવ કરો!</td></tr>';
+        }).join('') : '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b; font-weight:bold;">આ બોક્સમાં હજુ કોઈ એન્ટ્રી નથી — ઉપરના ફાસ્ટ ક્વિક એન્ટ્રી બોક્સમાં પહેલી એન્ટ્રી સેવ કરો!</td></tr>';
 
         var denoms = [500, 200, 100, 50, 20, 10];
         var exprs = eod.note_exprs || {};
         var noteRows = denoms.map(function(den) {
             var valExpr = (exprs['n' + den] !== undefined && exprs['n' + den] !== '') ? exprs['n' + den] : (eod['n' + den] || 0);
             var cntVal = cdEvalMath(valExpr);
-            return '<tr><td style="padding:4px; font-weight:900;">₹' + den + '</td><td style="padding:3px;"><input type="text" id="cd_n' + den + '" value="' + cdEsc(valExpr) + '" oninput="window.cdRecalcNotes()" placeholder="0" style="width:100%; padding:4px 6px; border:1px solid #94a3b8; border-radius:4px; font-weight:800;"></td><td style="padding:4px; text-align:right; font-weight:900; color:#15803d;" id="cd_t' + den + '">' + cdFmt(den * cntVal) + '</td></tr>';
+            return '<tr><td style="padding:3px 4px; font-weight:900;">₹' + den + '</td><td style="padding:2px 3px;"><input type="text" id="cd_n' + den + '" value="' + cdEsc(valExpr) + '" oninput="window.cdRecalcNotes()" placeholder="0" style="width:100%; padding:4px 6px; border:1px solid #94a3b8; border-radius:4px; font-weight:800;"></td><td style="padding:3px 4px; text-align:right; font-weight:900; color:#15803d;" id="cd_t' + den + '">' + cdFmt(den * cntVal) + '</td></tr>';
         }).join('');
         var coinExpr = (exprs.coins !== undefined && exprs.coins !== '') ? exprs.coins : (eod.coins || 0);
-        var diffCol = Math.abs(eod.diff_amt || 0) < 0.01 ? '#15803d' : (eod.diff_amt > 0 ? '#0284c7' : '#dc2626');
+        var cashInTot = Number(box.cash_in_total || 0);
+        var cashOutTot = Number(box.cash_out_total || 0);
+        var cashDiffVal = Number(box.cash_diff || eod.cash_diff || 0);
+        var apxDiffVal = Number(box.apx_diff || eod.apx_diff || 0);
+        var cashDiffCol = Math.abs(cashDiffVal) < 0.01 ? '#15803d' : (cashDiffVal > 0 ? '#0284c7' : '#dc2626');
+        var diffCol = Math.abs(apxDiffVal) < 0.01 ? '#15803d' : (apxDiffVal > 0 ? '#0284c7' : '#dc2626');
 
-        return custDl + staffDl + remDl + imeiDl +
-            // Single-Page Excel Quick Entry Panel (mirrors frmQuickEntry)
-            '<div style="background:#f8fafc; border:2px solid #0f2043; border-radius:8px; padding:10px 12px; margin-bottom:10px;">' +
-                '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">' +
-                    '<b style="color:#0f2043; font-size:13px;" id="em_form_title">⚡ સિંગલ-પેજ એન્ટ્રી બોક્સ (૧ જગ્યાએ એન્ટ્રી -> પાછળની બધી શીટ ઓટો-અપડેટ)</b>' +
-                    '<span style="font-size:11px; color:#0f766e; font-weight:700;">💡 રકમમાં સીધી ગણતરી (દા.ત. =29800-11500) ચાલે છે | Enter થી આગળ જાવ</span>' +
-                '</div>' +
-                '<div style="display:grid; grid-template-columns:1.5fr 0.9fr 1fr 0.9fr 1fr; gap:7px; margin-bottom:7px;">' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૧. વ્યવહાર પ્રકાર (Head):</label><select id="em_head" onchange="window.emOnHeadChange()" style="width:100%; padding:6px; border:1.5px solid #0284c7; border-radius:4px; font-weight:800; font-size:12px;">' + headOpts + '</select></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૨. દિશા (આવક / જાવક):</label><select id="em_dir" style="width:100%; padding:6px; border:1.5px solid #94a3b8; border-radius:4px; font-weight:800; font-size:12px;"><option value="IN">- આવક / જમા / વેચાણ</option><option value="OUT">+ જાવક / ખર્ચ / બાકી</option></select></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૩. પેમેન્ટ મોડ:</label><select id="em_paymode" onchange="window.emOnPayModeChange()" style="width:100%; padding:6px; border:1.5px solid #94a3b8; border-radius:4px; font-weight:700; font-size:12px;"><option value="Cash (Galla)">Cash (Galla)</option><option value="UPI - Google Pay">UPI - Google Pay</option><option value="UPI - PhonePe">UPI - PhonePe</option><option value="UPI - Paytm">UPI - Paytm</option><option value="Card Swipe (POS)">Card Swipe (POS)</option><option value="NEFT / RTGS / Bank">NEFT / RTGS / Bank</option><option value="Credit / BAKI (Udhar)">Credit / BAKI (Udhar)</option><option value="Company Scheme / CN">Company Scheme / CN</option><option value="Exchange Only">Exchange Only</option><option value="Split Mix">Split Mix (Cash+UPI+Baki+BB)</option></select></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૪. ગલ્લો / ખાતું:</label><select id="em_galla" style="width:100%; padding:6px; border:1.5px solid #94a3b8; border-radius:4px; font-weight:700; font-size:12px;">' + gOpts + '</select></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૫. રકમ (₹ કે =ગણતરી):</label><input type="text" id="em_amt" oninput="window.emPreviewAmt()" placeholder="0" style="width:100%; padding:6px; border:2px solid #16a34a; border-radius:4px; font-weight:900; font-size:13px;"><div id="em_amt_prev" style="font-size:10px; color:#15803d; font-weight:bold;"></div></div>' +
-                '</div>' +
-                '<div style="display:grid; grid-template-columns:1.2fr 0.9fr 0.8fr 1fr 1fr; gap:7px; margin-bottom:7px;">' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૬. ગ્રાહક / વેપારી / પાર્ટી નામ:</label><div style="display:flex; gap:3px;"><select id="em_acc_pick" onchange="if(this.value){document.getElementById(\'em_acc\').value=this.value;window.emAutoFillParty(this.value);}" style="width:42%; padding:5px; border:1px solid #0284c7; border-radius:4px; font-size:11px; font-weight:700;">' + partyOpts + '</select><input type="text" id="em_acc" list="em_cust_dl" oninput="window.emAutoFillParty(this.value)" placeholder="નામ લખો / પસંદ કરો" style="flex:1; padding:6px; border:1px solid #94a3b8; border-radius:4px; font-weight:700;"><button type="button" onclick="window.emQuickAddMaster(\'CUSTOMER\')" title="નવો ગ્રાહક/વેપારી ઉમેરો" style="background:#0284c7;color:white;border:none;padding:4px 7px;border-radius:4px;font-weight:900;cursor:pointer;">➕</button></div></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૭. મોબાઈલ & ગામ:</label><div style="display:flex; gap:4px;"><input type="text" id="em_phone" placeholder="મોબાઈલ" style="width:55%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"><input type="text" id="em_village" placeholder="ગામ" style="width:45%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૮. બિલ / DO #:</label><input type="text" id="em_bill" placeholder="Bill/DO #" style="width:100%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૯. મોડેલ / ખર્ચ / વિગત:</label><div style="display:flex; gap:3px;"><select id="em_stock_pick" onchange="window.emPickStockPhone(this.value)" style="width:42%; padding:5px; border:1px solid #0f766e; border-radius:4px; font-size:10.5px; font-weight:700;">' + stockPickOpts + '</select><input type="text" id="em_rem" list="em_rem_dl" placeholder="મોડેલ / ખર્ચ વિગત..." style="flex:1; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
-                    '<div><label style="font-size:10.5px; font-weight:800;">૧૦. સેલ્સમેન & IMEI:</label><div style="display:flex; gap:3px;"><select id="em_sm_pick" onchange="if(this.value)document.getElementById(\'em_salesman\').value=this.value;" style="width:28%; padding:5px; border:1px solid #94a3b8; border-radius:4px; font-size:10.5px;">' + staffOpts + '</select><input type="text" id="em_salesman" list="em_staff_dl" placeholder="સ્ટાફ" style="width:26%; padding:6px; border:1px solid #94a3b8; border-radius:4px;"><button type="button" onclick="window.emQuickAddMaster(\'STAFF\')" title="નવો સ્ટાફ ઉમેરો" style="background:#0f766e;color:white;border:none;padding:3px 6px;border-radius:4px;font-weight:900;cursor:pointer;">➕</button><input type="text" id="em_imei" list="em_imei_dl" onchange="window.emCheckImeiInline(this.value)" placeholder="15-અંક IMEI" style="flex:1; padding:6px; border:1px solid #94a3b8; border-radius:4px;"></div></div>' +
-                '</div>' +
+        var quickPills = isRetail ? [
+            ['RETAIL_SALE_CASH', '💵 કેશ વેચાણ', '#15803d'],
+            ['RETAIL_SALE_CREDIT', '📋 ક્રેડિટ/સ્પ્લિટ', '#b45309'],
+            ['FINANCE_DO', '💳 ફાઇનાન્સ', '#1d4ed8'],
+            ['EXPENSE', '☕ ખર્ચ', '#dc2626'],
+            ['JAMA', '✅ ઉઘરાણી જમા', '#047857'],
+            ['BAKI', '📝 બાકી', '#9a3412'],
+            ['RETAIL_PURCHASE', '📦 ખરીદી', '#5b21b6'],
+            ['ACC_TX', '🎧 એક્સેસરીઝ', '#0284c7'],
+            ['RECH_TX', '📶 રિચાર્જ', '#7c3aed'],
+            ['DIGITAL_SETTLED', '💳 કાર્ડ/કેશબેક', '#0f766e'],
+            ['BANK_DEP5', '🏦 બેંક', '#334155']
+        ] : [
+            ['EXPENSE', '☕ ખર્ચ (Kharch)', '#dc2626'],
+            ['JAMA', '✅ ઉઘરાણી જમા', '#047857'],
+            ['BAKI', '📝 બાકી (Book)', '#b45309'],
+            ['BB_BUY', '📲 BB ખરીદી', '#991b1b'],
+            ['BB_SELL', '💰 BB વેચાણ', '#15803d'],
+            ['ACC_TX', '🎧 એક્સે. ગલ્લો ૨', '#0284c7'],
+            ['VENDOR_PAY', '💸 વેપારી પેમેન્ટ', '#7c2d12'],
+            ['RECH_TX', '📶 રિચાર્જ JIO/VI', '#7c3aed'],
+            ['DIGITAL_SETTLED', '💳 કાર્ડ/કેશબેક', '#0f766e'],
+            ['FINANCE_DO', '💳 ફાઇનાન્સ DO', '#1d4ed8'],
+            ['BANK_DEP5', '🏦 બેંક', '#334155']
+        ];
+        var quickPillsHtml = quickPills.map(function(qp) {
+            return '<button type="button" onclick="window.emPickHeadCat(\'' + qp[0] + '\')" style="background:' + qp[2] + '; color:white; border:none; padding:4px 9px; border-radius:14px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">' + qp[1] + '</button>';
+        }).join('');
 
-                // Dynamic Conditional Sub-Rows (Finance DO Auto-Fill / Retail Extras / Split Mix / 5-Source Bank / Galla Transfer / BB Link)
-                '<div id="em_dyn_fin" style="display:none; background:#eff6ff; border:1px solid #3b82f6; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<div style="display:grid; grid-template-columns:1.2fr 1fr 0.8fr 0.8fr 0.8fr 0.8fr; gap:6px; align-items:end;">' +
-                        '<div><label style="font-size:10px; font-weight:800; color:#1d4ed8;">💳 DO / એપ્રુવલ કોડ નાખો -> ઓટો-ફિલ:</label><div style="display:flex; gap:4px;"><input type="text" id="em_do_lookup_inp" placeholder="DO / Code / SMS..." style="flex:1; padding:5px; border:1.5px solid #2563eb; border-radius:4px; font-weight:800;"><button type="button" onclick="window.emInlineDoFill()" style="background:#1d4ed8; color:white; border:none; padding:5px 8px; border-radius:4px; font-weight:800; cursor:pointer; font-size:11px;">⚡ શોધો</button></div></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">ફાઇનાન્સ કંપની:</label><select id="em_fin_co" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px; font-weight:bold;">' + finCoOpts + '</select></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">લોન રકમ (₹):</label><input type="text" id="em_loan_amt" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">Extra DP (ગલ્લો ૪):</label><input type="text" id="em_extra_amt" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">EMI (₹):</label><input type="text" id="em_emi_amt" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">સ્કીમ / મહિના:</label><input type="text" id="em_emi_info" placeholder="દા.ત. 8x2000" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
+        var sideNotesStyle = '<style>' +
+            '.dm-cashbox-split{display:grid;grid-template-columns:335px minmax(0,1fr);gap:12px;align-items:start;}' +
+            '.dm-notes-sticky{background:#fff;border:2px solid #0f2043;border-radius:10px;padding:10px;position:sticky;top:10px;box-shadow:0 2px 8px rgba(15,32,67,0.08);}' +
+            '.dm-qe-grid5{display:grid;grid-template-columns:1.4fr 0.85fr 0.95fr 0.9fr 1fr;gap:6px;margin-bottom:6px;}' +
+            '@media(max-width:1180px){.dm-cashbox-split{grid-template-columns:300px minmax(0,1fr);}.dm-qe-grid5{grid-template-columns:repeat(3,1fr);}}' +
+            '@media(max-width:920px){.dm-cashbox-split{grid-template-columns:1fr;}.dm-notes-sticky{position:static;}.dm-qe-grid5{grid-template-columns:repeat(2,1fr);}}' +
+        '</style>';
+
+        return custDl + staffDl + remDl + imeiDl + sideNotesStyle +
+            '<div class="dm-cashbox-split">' +
+                // LEFT SIDEBAR: Note Counting & Cash Reconciliation (Box #N)
+                '<div class="dm-notes-sticky">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin-bottom:6px;">' +
+                        '<b style="color:#0f2043;font-size:12.5px;">💵 Box #' + (box.box_no || 1) + ' — નોટ ગણતરી & હિસાબનો મેળ</b>' +
+                        '<span style="font-size:10px;color:#0f766e;font-weight:800;">સાઈડ પેનલ</span>' +
                     '</div>' +
-                '</div>' +
-
-                '<div id="em_dyn_extras" style="display:none; background:#f0fdf4; border:1px solid #86efac; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;">' +
-                        '<div><label style="font-size:10px; font-weight:800;">બિલ MOP (₹):</label><input type="text" id="em_mop" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">ગિફ્ટ ખર્ચ (₹):</label><input type="text" id="em_gift" value="0" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">2nd મોબાઈલ:</label><input type="text" id="em_mob2" placeholder="Alt Mob" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">રેફરન્સ / જામીન:</label><input type="text" id="em_refnm" placeholder="Reference" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">CF નામ:</label><input type="text" id="em_cfnm" placeholder="CF વ્યક્તિ" style="width:100%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">CF રકમ & મોડ:</label><div style="display:flex; gap:3px;"><input type="text" id="em_cfamt" value="0" style="width:50%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"><select id="em_cfmode" style="width:50%; padding:5px; border:1px solid #94a3b8; border-radius:4px;"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="NEFT">Bank</option></select></div></div>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div id="em_dyn_split" style="display:none; background:#fefce8; border:1px solid #eab308; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<div style="font-size:11px; font-weight:800; color:#854d0e; margin-bottom:4px;">🔀 Split Payment (રોકડ + ઓનલાઈન + બાકી + જૂનો ફોન એકસાથે): <label style="margin-left:8px;"><input type="checkbox" id="em_use_split" onchange="window.emSyncSplitTotal()"> Split મોડ ચાલુ કરો</label></div>' +
-                    '<div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;">' +
-                        '<div><label style="font-size:10px; font-weight:800;">રોકડ (Cash):</label><input type="text" id="em_sp_cash" value="0" oninput="window.emSyncSplitTotal()" style="width:100%; padding:5px; border:1px solid #ca8a04; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">UPI/Card રકમ & મોડ:</label><div style="display:flex; gap:3px;"><input type="text" id="em_sp_on" value="0" oninput="window.emSyncSplitTotal()" style="width:52%; padding:5px; border:1px solid #ca8a04; border-radius:4px;"><select id="em_sp_on_mode" style="width:48%; padding:5px; border:1px solid #ca8a04; border-radius:4px;"><option value="UPI - PhonePe">UPI</option><option value="Card Swipe">Card</option><option value="NEFT">NEFT</option></select></div></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">ગ્રાહક બાકી (Udhar):</label><input type="text" id="em_sp_baki" value="0" oninput="window.emSyncSplitTotal()" style="width:100%; padding:5px; border:1px solid #ca8a04; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">જૂનો ફોન કિંમત (₹):</label><input type="text" id="em_sp_bbamt" value="0" oninput="window.emSyncSplitTotal()" style="width:100%; padding:5px; border:1px solid #ca8a04; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">જૂનો ફોન મોડેલ:</label><input type="text" id="em_sp_bbmod" placeholder="Old Model & IMEI" style="width:100%; padding:5px; border:1px solid #ca8a04; border-radius:4px;"></div>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div id="em_dyn_dep5" style="display:none; background:#fff7ed; border:1px solid #fb923c; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;">' +
-                        '<div><label style="font-size:10px; font-weight:800;">ગઈકાલ રોકડ:</label><input type="text" id="em_dep_yest" value="0" oninput="window.emSyncDep5()" style="width:100%; padding:5px; border:1px solid #f97316; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">આજની રોકડ:</label><input type="text" id="em_dep_today" value="0" oninput="window.emSyncDep5()" style="width:100%; padding:5px; border:1px solid #f97316; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">એક્સે./મેઇન ગલ્લો:</label><input type="text" id="em_dep_acc" value="0" oninput="window.emSyncDep5()" style="width:100%; padding:5px; border:1px solid #f97316; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">રિચાર્જ ગલ્લો:</label><input type="text" id="em_dep_rec" value="0" oninput="window.emSyncDep5()" style="width:100%; padding:5px; border:1px solid #f97316; border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">પ્રોફિટ ગલ્લો:</label><input type="text" id="em_dep_prf" value="0" oninput="window.emSyncDep5()" style="width:100%; padding:5px; border:1px solid #f97316; border-radius:4px;"></div>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div id="em_dyn_trf" style="display:none; background:#eef2ff; border:1px solid #818cf8; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
-                        '<div><label style="font-size:10px; font-weight:800;">કયા ગલ્લામાંથી (From):</label><select id="em_from_g" style="width:100%; padding:5px; border:1px solid #6366f1; border-radius:4px;"><option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (ગલ્લો ૨)</option><option value="RECHARGE">3. રિચાર્જ ગલ્લો (ગલ્લો ૩)</option><option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ (ગલ્લો ૪)</option><option value="BANK_CASH">1. બેંક કેશ ગલ્લો (ગલ્લો ૧)</option></select></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">કયા ગલ્લામાં (To):</label><select id="em_to_g" style="width:100%; padding:5px; border:1px solid #6366f1; border-radius:4px;"><option value="BANK_CASH">1. બેંક કેશ ગલ્લો (ગલ્લો ૧)</option><option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ (ગલ્લો ૪)</option><option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (ગલ્લો ૨)</option><option value="RECHARGE">3. રિચાર્જ ગલ્લો (ગલ્લો ૩)</option></select></div>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div id="em_dyn_bb" style="display:none; background:#fef2f2; border:1px solid #fca5a5; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<label style="font-size:10.5px; font-weight:800; color:#991b1b;">📱 સ્ટોકમાં રહેલો [BB #] બાયબેક ફોન પસંદ કરો: <select id="em_bb_id" style="width:320px; padding:5px; border:1px solid #dc2626; border-radius:4px;">' + bbOpts + '</select></label>' +
-                '</div>' +
-
-                '<div id="em_dyn_baki" style="display:none; background:#fffbeb; border:1px solid #f59e0b; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<label style="font-size:10.5px; font-weight:800; color:#92400e;">✅ ઓટો-લિંક: બાકી ઉધાર ગ્રાહક પસંદ કરો (જમા વસુલાત માટે): <select id="em_baki_pick" onchange="window.emPickBakiDue(this.value)" style="width:360px; padding:5px; border:1.5px solid #d97706; border-radius:4px; font-weight:bold;">' + bakiPickOpts + '</select></label>' +
-                '</div>' +
-
-                '<div id="em_dyn_bank" style="display:none; background:#f0f9ff; border:1px solid #0284c7; padding:7px; border-radius:6px; margin-bottom:7px;">' +
-                    '<label style="font-size:10.5px; font-weight:800; color:#0369a1;">🏦 બેંક ખાતું પસંદ કરો: <select id="em_bank_pick" onchange="if(this.value)document.getElementById(\'em_acc\').value=this.value;" style="width:260px; padding:5px; border:1.5px solid #0284c7; border-radius:4px; font-weight:bold;">' + bankOpts + '</select> <button type="button" onclick="window.emQuickAddMaster(\'BANK\')" style="background:#0284c7;color:white;border:none;padding:4px 8px;border-radius:4px;font-weight:bold;cursor:pointer;">➕ નવી બેંક</button></label>' +
-                '</div>' +
-
-                '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
-                    '<div id="em_imei_status" style="font-size:11.5px; font-weight:bold; color:#0369a1;"></div>' +
-                    '<div style="display:flex; gap:8px;">' +
-                        '<button type="button" onclick="window.emResetForm()" style="background:#e2e8f0; color:#0f172a; border:1px solid #94a3b8; padding:7px 14px; border-radius:5px; font-weight:800; cursor:pointer;">🧹 ક્લિયર</button>' +
-                        '<button type="button" id="em_save_btn" onclick="window.emSaveEntry()" style="background:linear-gradient(135deg,#16a34a,#15803d); color:white; border:none; padding:8px 20px; border-radius:6px; font-weight:900; font-size:13px; cursor:pointer; box-shadow:0 2px 6px rgba(22,163,74,0.35);">💾 એન્ટ્રી સેવ & ઓટો-સિંક કરો</button>' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-
-            // 1_DAILY_CASH_BOX Two-Panel Grid: EOD Notes Calculator + Cash Box Table
-            '<div style="display:grid; grid-template-columns:0.78fr 1.62fr; gap:10px; align-items:start;">' +
-                '<div style="background:white; border:2px solid #0f2043; border-radius:8px; padding:10px;">' +
-                    '<div style="font-weight:900; color:#0f2043; font-size:13px; border-bottom:1.5px solid #e2e8f0; padding-bottom:5px; margin-bottom:6px;">💵 Box #' + (box.box_no || 1) + ' — નોટ ગણતરી & ક્લોઝિંગ</div>' +
-                    '<table style="width:100%; border-collapse:collapse; font-size:12px;">' + noteRows +
-                        '<tr><td style="padding:4px; font-weight:800;">સિક્કા</td><td style="padding:3px;"><input type="text" id="cd_coins" value="' + cdEsc(coinExpr) + '" oninput="window.cdRecalcNotes()" style="width:100%; padding:4px 6px; border:1px solid #94a3b8; border-radius:4px; font-weight:800;"></td><td style="padding:4px; text-align:right; font-weight:900;" id="cd_tcoins">' + cdFmt(cdEvalMath(coinExpr)) + '</td></tr>' +
+                    '<table style="width:100%;border-collapse:collapse;font-size:11.5px;">' + noteRows +
+                        '<tr><td style="padding:3px 4px;font-weight:800;">સિક્કા</td><td style="padding:2px 3px;"><input type="text" id="cd_coins" value="' + cdEsc(coinExpr) + '" oninput="window.cdRecalcNotes()" style="width:100%;padding:4px 6px;border:1px solid #94a3b8;border-radius:4px;font-weight:800;"></td><td style="padding:3px 4px;text-align:right;font-weight:900;" id="cd_tcoins">' + cdFmt(cdEvalMath(coinExpr)) + '</td></tr>' +
                     '</table>' +
-                    '<div style="background:#f1f5f9; border-radius:6px; padding:8px; margin-top:7px; display:flex; flex-direction:column; gap:5px; font-size:12px;">' +
-                        '<div style="display:flex; justify-content:space-between;"><span>ઓપનિંગ કેશ:</span><b>' + cdFmt(box.opening_cash) + '</b></div>' +
-                        '<div style="display:flex; justify-content:space-between;"><span>ભૌતિક નોટ ટોટલ:</span><b id="cd_phys_tot" style="color:#15803d;">' + cdFmt(eod.physical_cash_total) + '</b></div>' +
-                        '<div style="display:flex; justify-content:space-between;"><span>આજના +/- વ્યવહાર:</span><b>' + cdFmt(box.entries_net_sum) + '</b></div>' +
-                        '<div style="display:flex; justify-content:space-between; border-top:1.5px solid #cbd5e1; padding-top:4px; font-size:13.5px;"><b>રોજમેળ ક્લોઝિંગ:</b><b id="cd_comp_tot" style="color:#0f2043;">' + cdFmt(box.closing_cash) + '</b></div>' +
-                        '<div style="display:flex; justify-content:space-between; align-items:center; background:#fef9c3; padding:5px; border-radius:4px;"><b>APX બેલેન્સ:</b><input type="text" id="cd_apx_amt" value="' + (eod.apx_closing_amt || '') + '" oninput="window.cdRecalcNotes()" placeholder="APX ₹" style="width:110px; padding:4px; border:1.5px solid #ca8a04; border-radius:4px; font-weight:900; text-align:right;"></div>' +
-                        '<div style="display:flex; justify-content:space-between;"><b>તફાવત (DIFF):</b><b id="cd_diff_val" style="color:' + diffCol + ';">' + cdFmt(eod.diff_amt) + '</b></div>' +
-                        '<div style="display:flex; justify-content:space-between; align-items:center;"><span>બેંક અનામત:</span><input type="text" id="cd_bank_res" value="' + (eod.bank_cash_reserved || '') + '" placeholder="₹0" style="width:110px; padding:4px; border:1px solid #94a3b8; border-radius:4px; font-weight:bold; text-align:right;"></div>' +
+                    '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px 8px;margin-top:7px;display:flex;flex-direction:column;gap:4px;font-size:11.5px;">' +
+                        '<div style="display:flex;justify-content:space-between;"><span>ઓપનિંગ કેશ:</span><b>' + cdFmt(box.opening_cash) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>(+) આજની કેશ આવક:</span><b style="color:#15803d;">' + cdFmt(cashInTot) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>(-) આજની કેશ જાવક/ખર્ચ:</span><b style="color:#dc2626;">' + cdFmt(cashOutTot) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;border-top:1.5px solid #cbd5e1;padding-top:4px;font-size:13px;"><b>રોજમેળ ક્લોઝિંગ (Book):</b><b id="cd_comp_tot" style="color:#0f2043;">' + cdFmt(box.closing_cash) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><span>ભૌતિક નોટ ટોટલ:</span><b id="cd_phys_tot" style="color:#15803d;">' + cdFmt(eod.physical_cash_total) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:3px 5px;border-radius:4px;"><b>નોટ − રોજમેળ તફાવત:</b><b id="cd_cash_diff" style="color:' + cashDiffCol + ';">' + cdFmt(cashDiffVal) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;background:#fef9c3;padding:4px 5px;border-radius:4px;"><b>APX બેલેન્સ:</b><input type="text" id="cd_apx_amt" value="' + (eod.apx_closing_amt || '') + '" oninput="window.cdRecalcNotes()" placeholder="APX ₹" style="width:105px;padding:3px 5px;border:1.5px solid #ca8a04;border-radius:4px;font-weight:900;text-align:right;"></div>' +
+                        '<div style="display:flex;justify-content:space-between;"><b>APX તફાવત (DIFF):</b><b id="cd_diff_val" style="color:' + diffCol + ';">' + cdFmt(apxDiffVal) + '</b></div>' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;"><span>બેંક અનામત:</span><input type="text" id="cd_bank_res" value="' + (eod.bank_cash_reserved || '') + '" placeholder="₹0" style="width:105px;padding:3px 5px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;text-align:right;"></div>' +
                     '</div>' +
-                    '<button type="button" onclick="window.cdSaveEod()" style="width:100%; margin-top:8px; background:#0f766e; color:white; border:none; padding:9px; border-radius:6px; font-weight:900; font-size:12.5px; cursor:pointer;">💾 નોટ ગણતરી & EOD સેવ કરો</button>' +
+                    '<button type="button" onclick="window.cdSaveEod()" style="width:100%;margin-top:8px;background:#0f766e;color:white;border:none;padding:9px;border-radius:6px;font-weight:900;font-size:12.5px;cursor:pointer;">💾 નોટ ગણતરી & EOD સેવ કરો</button>' +
                 '</div>' +
-                '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:10px;">' +
-                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #e2e8f0; padding-bottom:5px; margin-bottom:7px;">' +
-                        '<b style="color:#0f2043; font-size:13px;">📒 1_DAILY_CASH_BOX — તારીખ ' + cdEsc(_cdState.date) + ' (' + entries.length + ' એન્ટ્રી)</b>' +
-                        '<span style="font-size:10.5px; color:#64748b;">- જમા/આવક | + ખર્ચ/જાવક/બાકી | 0.* = નોન-કેશ</span>' +
+
+                // RIGHT COLUMN: Fast Quick Entry + Vertical Cash Box Table
+                '<div style="display:flex;flex-direction:column;gap:10px;min-width:0;">' +
+                    '<div style="background:#f8fafc;border:2px solid #0f2043;border-radius:10px;padding:9px 11px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+                            '<b style="color:#0f2043;font-size:13px;" id="em_form_title">⚡ ફાસ્ટ ક્વિક એન્ટ્રી (' + (isRetail ? 'માનસી રીટેલ' : 'દેવાંશી ફ્રેન્ચાઈઝી') + ')</b>' +
+                            '<span style="font-size:10.5px;color:#0f766e;font-weight:700;">💡 રકમમાં ગણતરી (દા.ત. =29800-11500) ચાલે છે</span>' +
+                        '</div>' +
+                        '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #cbd5e1;">' + quickPillsHtml + '</div>' +
+                        '<div class="dm-qe-grid5">' +
+                            '<div><label style="font-size:10px;font-weight:800;">૧. વ્યવહાર (Head):</label><select id="em_head" onchange="window.emOnHeadChange()" style="width:100%;padding:5px;border:1.5px solid #0284c7;border-radius:4px;font-weight:800;font-size:11.5px;">' + headOpts + '</select></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૨. દિશા (આવક/જાવક):</label><select id="em_dir" style="width:100%;padding:5px;border:1.5px solid #94a3b8;border-radius:4px;font-weight:800;font-size:11.5px;"><option value="IN">- આવક / જમા</option><option value="OUT">+ જાવક / ખર્ચ</option></select></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૩. પેમેન્ટ મોડ:</label><select id="em_paymode" onchange="window.emOnPayModeChange()" style="width:100%;padding:5px;border:1.5px solid #94a3b8;border-radius:4px;font-weight:700;font-size:11.5px;"><option value="Cash (Galla)">Cash (Galla)</option><option value="UPI - Google Pay">UPI - Google Pay</option><option value="UPI - PhonePe">UPI - PhonePe</option><option value="UPI - Paytm">UPI - Paytm</option><option value="Card Swipe (POS)">Card Swipe (POS)</option><option value="NEFT / RTGS / Bank">NEFT / RTGS / Bank</option><option value="Credit / BAKI (Udhar)">Credit / BAKI (Udhar)</option><option value="Company Scheme / CN">Company Scheme / CN</option><option value="Exchange Only">Exchange Only</option><option value="Split Mix">Split Mix (Cash+Card+UPI+Baki+BB)</option></select></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૪. ગલ્લો / ખાતું:</label><select id="em_galla" style="width:100%;padding:5px;border:1.5px solid #94a3b8;border-radius:4px;font-weight:700;font-size:11.5px;">' + gOpts + '</select></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૫. રકમ (₹):</label><input type="text" id="em_amt" oninput="window.emPreviewAmt()" placeholder="0" style="width:100%;padding:5px;border:2px solid #16a34a;border-radius:4px;font-weight:900;font-size:13px;"><div id="em_amt_prev" style="font-size:10px;color:#15803d;font-weight:bold;"></div></div>' +
+                        '</div>' +
+                        '<div class="dm-qe-grid5">' +
+                            '<div><label style="font-size:10px;font-weight:800;">૬. ગ્રાહક / પાર્ટી:</label><div style="display:flex;gap:3px;"><select id="em_acc_pick" onchange="if(this.value){document.getElementById(\'em_acc\').value=this.value;window.emAutoFillParty(this.value);}" style="width:40%;padding:4px;border:1px solid #0284c7;border-radius:4px;font-size:10.5px;font-weight:700;">' + partyOpts + '</select><input type="text" id="em_acc" list="em_cust_dl" oninput="window.emAutoFillParty(this.value)" placeholder="નામ લખો" style="flex:1;min-width:0;padding:5px;border:1px solid #94a3b8;border-radius:4px;font-weight:700;"><button type="button" onclick="window.emQuickAddMaster(\'CUSTOMER\')" title="નવો ગ્રાહક ઉમેરો" style="background:#0284c7;color:white;border:none;padding:3px 6px;border-radius:4px;font-weight:900;cursor:pointer;">➕</button></div></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૭. મોબાઈલ & ગામ:</label><div style="display:flex;gap:3px;"><input type="text" id="em_phone" placeholder="મોબાઈલ" style="width:55%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"><input type="text" id="em_village" placeholder="ગામ" style="width:45%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૮. બિલ / DO #:</label><input type="text" id="em_bill" placeholder="Bill/DO #" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૯. મોડેલ / વિગત:</label><div style="display:flex;gap:3px;"><select id="em_stock_pick" onchange="window.emPickStockPhone(this.value)" style="width:40%;padding:4px;border:1px solid #0f766e;border-radius:4px;font-size:10px;font-weight:700;">' + stockPickOpts + '</select><input type="text" id="em_rem" list="em_rem_dl" placeholder="મોડેલ / ખર્ચ..." style="flex:1;min-width:0;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div></div>' +
+                            '<div><label style="font-size:10px;font-weight:800;">૧૦. સ્ટાફ & IMEI:</label><div style="display:flex;gap:3px;"><select id="em_sm_pick" onchange="if(this.value)document.getElementById(\'em_salesman\').value=this.value;" style="width:26%;padding:4px;border:1px solid #94a3b8;border-radius:4px;font-size:10px;">' + staffOpts + '</select><input type="text" id="em_salesman" list="em_staff_dl" placeholder="સ્ટાફ" style="width:26%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"><button type="button" onclick="window.emQuickAddMaster(\'STAFF\')" title="નવો સ્ટાફ ઉમેરો" style="background:#0f766e;color:white;border:none;padding:3px 5px;border-radius:4px;font-weight:900;cursor:pointer;">➕</button><input type="text" id="em_imei" list="em_imei_dl" onchange="window.emCheckImeiInline(this.value)" placeholder="IMEI" style="flex:1;min-width:0;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div></div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_fin" style="display:none;background:#eff6ff;border:1px solid #3b82f6;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:1.2fr 1fr 0.8fr 0.8fr 0.8fr 0.8fr;gap:5px;align-items:end;">' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#1d4ed8;">💳 DO / કોડ -> ઓટો-ફિલ:</label><div style="display:flex;gap:3px;"><input type="text" id="em_do_lookup_inp" placeholder="DO / Code..." style="flex:1;min-width:0;padding:4px;border:1.5px solid #2563eb;border-radius:4px;font-weight:800;"><button type="button" onclick="window.emInlineDoFill()" style="background:#1d4ed8;color:white;border:none;padding:4px 7px;border-radius:4px;font-weight:800;cursor:pointer;font-size:10.5px;">⚡</button></div></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">ફાઇનાન્સ કંપની:</label><select id="em_fin_co" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;">' + finCoOpts + '</select></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">લોન (₹):</label><input type="text" id="em_loan_amt" value="0" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">Extra DP:</label><input type="text" id="em_extra_amt" value="0" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">EMI (₹):</label><input type="text" id="em_emi_amt" value="0" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">સ્કીમ:</label><input type="text" id="em_emi_info" placeholder="8x2000" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_rech" style="display:none;background:#f5f3ff;border:1px solid #8b5cf6;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:6px;align-items:center;">' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#6d28d9;">📶 JIO-BAL (લાપુ બેલેન્સ):</label><input type="text" id="em_jio_bal" value="0" style="width:100%;padding:4px;border:1px solid #8b5cf6;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#6d28d9;">📶 VI-BAL (લાપુ બેલેન્સ):</label><input type="text" id="em_vi_bal" value="0" style="width:100%;padding:4px;border:1px solid #8b5cf6;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div style="font-size:10.5px;color:#4c1d95;font-weight:700;">💡 <b>ગલ્લો ૩ (મોન્ટુ)</b> & <b>Recharge (JIO/VI)</b> શીટમાં બેલેન્સ ઓટો-સેવ થશે.</div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_card" style="display:none;background:#ecfeff;border:1px solid #06b6d4;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;">' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#0e7490;">💳 બેંક કાર્ડ (SBI/HDFC/AXIS/ICICI):</label><input type="text" id="em_card_bank" placeholder="દા.ત. HDFC / SBI Credit" style="width:100%;padding:4px;border:1px solid #06b6d4;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#0e7490;">💰 કેશબેક / કમિશન (₹):</label><input type="text" id="em_card_cb" value="0" style="width:100%;padding:4px;border:1px solid #06b6d4;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#0e7490;">પ્રકાર (SET CARD / CARD):</label><select id="em_card_type" style="width:100%;padding:4px;border:1px solid #06b6d4;border-radius:4px;font-weight:bold;"><option value="SETTLED">SETTLED (કેશબેક જમા)</option><option value="JAMA">JAMA (પાર્ટનર કાર્ડ જમા)</option><option value="RETURN">RETURN (પાર્ટનર પરત)</option></select></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_cash_bb" style="display:none;background:#ecfdf5;border:1.5px solid #10b981;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="font-size:10.5px;font-weight:800;color:#065f46;margin-bottom:4px;">💵 કેશ વેચાણ — સામ-સામે સેટલમેન્ટ (રોકડ + જૂનો બાયબેક ફોન):</div>' +
+                            '<div style="display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:5px;">' +
+                                '<div><label style="font-size:10px;font-weight:800;">રોકડ લીધી (₹):</label><input type="text" id="em_cbb_cash" value="0" oninput="window.emSyncCashBbTotal()" style="width:100%;padding:4px;border:1px solid #059669;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">જૂનો ફોન કિંમત (₹):</label><input type="text" id="em_cbb_bbamt" value="0" oninput="window.emSyncCashBbTotal()" style="width:100%;padding:4px;border:1px solid #059669;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">જૂનો ફોન મોડેલ & IMEI:</label><input type="text" id="em_cbb_bbmod" placeholder="Old Phone Model & IMEI" style="width:100%;padding:4px;border:1px solid #059669;border-radius:4px;"></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_extras" style="display:none;background:#f0fdf4;border:1px solid #86efac;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;">' +
+                                '<div><label style="font-size:10px;font-weight:800;">બિલ MOP (₹):</label><input type="text" id="em_mop" value="0" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">ગિફ્ટ (₹):</label><input type="text" id="em_gift" value="0" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">2nd મોબાઈલ:</label><input type="text" id="em_mob2" placeholder="Alt Mob" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">રેફરન્સ:</label><input type="text" id="em_refnm" placeholder="Ref" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">CF નામ:</label><input type="text" id="em_cfnm" placeholder="CF વ્યક્તિ" style="width:100%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">CF રકમ:</label><div style="display:flex;gap:2px;"><input type="text" id="em_cfamt" value="0" style="width:52%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"><select id="em_cfmode" style="width:48%;padding:4px;border:1px solid #94a3b8;border-radius:4px;"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="NEFT">Bank</option></select></div></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_split" style="display:none;background:#fefce8;border:1px solid #eab308;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="font-size:10.5px;font-weight:800;color:#854d0e;margin-bottom:4px;">🔀 Split Mix (રોકડ + Pinelabs Card + UPI + બાકી + જૂનો ફોન): <label style="margin-left:6px;"><input type="checkbox" id="em_use_split" onchange="window.emSyncSplitTotal()"> Split ચાલુ કરો</label></div>' +
+                            '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;">' +
+                                '<div><label style="font-size:10px;font-weight:800;">રોકડ (Cash):</label><input type="text" id="em_sp_cash" value="0" oninput="window.emSyncSplitTotal()" style="width:100%;padding:4px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">Pinelabs કાર્ડ:</label><input type="text" id="em_sp_card" value="0" oninput="window.emSyncSplitTotal()" style="width:100%;padding:4px;border:1px solid #0e7490;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">UPI / NEFT:</label><div style="display:flex;gap:2px;"><input type="text" id="em_sp_on" value="0" oninput="window.emSyncSplitTotal()" style="width:55%;padding:4px;border:1px solid #ca8a04;border-radius:4px;"><select id="em_sp_on_mode" style="width:45%;padding:4px;border:1px solid #ca8a04;border-radius:4px;"><option value="UPI - PhonePe">UPI</option><option value="NEFT">NEFT</option></select></div></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">ગ્રાહક બાકી:</label><input type="text" id="em_sp_baki" value="0" oninput="window.emSyncSplitTotal()" style="width:100%;padding:4px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">જૂનો ફોન ₹:</label><input type="text" id="em_sp_bbamt" value="0" oninput="window.emSyncSplitTotal()" style="width:100%;padding:4px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">જૂનું મોડેલ:</label><input type="text" id="em_sp_bbmod" placeholder="Model & IMEI" style="width:100%;padding:4px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_due" style="display:none;background:#fff1f2;border:1px solid #fda4af;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:1fr 2fr;gap:6px;align-items:center;">' +
+                                '<div><label style="font-size:10px;font-weight:800;color:#be123c;">📅 વાયદાની તારીખ (CREDIT DATE):</label><input type="date" id="em_due_date" style="width:100%;padding:4px;border:1.5px solid #e11d48;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div style="font-size:10.5px;color:#881337;font-weight:bold;">⏰ આ તારીખ <b>02_OUTSTANDING_BOOK</b> માં સેવ થશે અને રિકવરીના દિવસે અલર્ટ બતાવશે.</div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_dep5" style="display:none;background:#fff7ed;border:1px solid #fb923c;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">' +
+                                '<div><label style="font-size:10px;font-weight:800;">ગઈકાલ રોકડ:</label><input type="text" id="em_dep_yest" value="0" oninput="window.emSyncDep5()" style="width:100%;padding:4px;border:1px solid #f97316;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">આજની રોકડ:</label><input type="text" id="em_dep_today" value="0" oninput="window.emSyncDep5()" style="width:100%;padding:4px;border:1px solid #f97316;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">એક્સે./મેઇન ગલ્લો:</label><input type="text" id="em_dep_acc" value="0" oninput="window.emSyncDep5()" style="width:100%;padding:4px;border:1px solid #f97316;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">રિચાર્જ ગલ્લો:</label><input type="text" id="em_dep_rec" value="0" oninput="window.emSyncDep5()" style="width:100%;padding:4px;border:1px solid #f97316;border-radius:4px;"></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">પ્રોફિટ ગલ્લો:</label><input type="text" id="em_dep_prf" value="0" oninput="window.emSyncDep5()" style="width:100%;padding:4px;border:1px solid #f97316;border-radius:4px;"></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_trf" style="display:none;background:#eef2ff;border:1px solid #818cf8;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+                                '<div><label style="font-size:10px;font-weight:800;">કયા ગલ્લામાંથી (From):</label><select id="em_from_g" style="width:100%;padding:4px;border:1px solid #6366f1;border-radius:4px;"><option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (ગલ્લો ૨)</option><option value="RECHARGE">3. રિચાર્જ ગલ્લો (ગલ્લો ૩)</option><option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ (ગલ્લો ૪)</option><option value="BANK_CASH">1. બેંક કેશ ગલ્લો (ગલ્લો ૧)</option></select></div>' +
+                                '<div><label style="font-size:10px;font-weight:800;">કયા ગલ્લામાં (To):</label><select id="em_to_g" style="width:100%;padding:4px;border:1px solid #6366f1;border-radius:4px;"><option value="BANK_CASH">1. બેંક કેશ ગલ્લો (ગલ્લો ૧)</option><option value="EXTRA_CASH">4. પ્રોફિટ & રિઝર્વ (ગલ્લો ૪)</option><option value="ACC_DCASH">2. એક્સેસરીઝ ગલ્લો (ગલ્લો ૨)</option><option value="RECHARGE">3. રિચાર્જ ગલ્લો (ગલ્લો ૩)</option></select></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_bb" style="display:none;background:#fef2f2;border:1px solid #fca5a5;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<label style="font-size:10px;font-weight:800;color:#991b1b;">📱 સ્ટોકમાં રહેલો [BB #] બાયબેક ફોન: <select id="em_bb_id" style="width:300px;padding:4px;border:1px solid #dc2626;border-radius:4px;">' + bbOpts + '</select></label>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_baki" style="display:none;background:#fffbeb;border:1px solid #f59e0b;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<label style="font-size:10px;font-weight:800;color:#92400e;">✅ ઓટો-લિંક ઉધાર ગ્રાહક પસંદ કરો: <select id="em_baki_pick" onchange="window.emPickBakiDue(this.value)" style="width:340px;padding:4px;border:1.5px solid #d97706;border-radius:4px;font-weight:bold;">' + bakiPickOpts + '</select></label>' +
+                        '</div>' +
+
+                        '<div id="em_dyn_bank" style="display:none;background:#f0f9ff;border:1px solid #0284c7;padding:6px;border-radius:6px;margin-bottom:6px;">' +
+                            '<label style="font-size:10px;font-weight:800;color:#0369a1;">🏦 બેંક ખાતું: <select id="em_bank_pick" onchange="if(this.value)document.getElementById(\'em_acc\').value=this.value;" style="width:240px;padding:4px;border:1.5px solid #0284c7;border-radius:4px;font-weight:bold;">' + bankOpts + '</select> <button type="button" onclick="window.emQuickAddMaster(\'BANK\')" style="background:#0284c7;color:white;border:none;padding:3px 7px;border-radius:4px;font-weight:bold;cursor:pointer;">➕ નવી બેંક</button></label>' +
+                        '</div>' +
+
+                        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
+                            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                                '<button type="button" id="em_adv_toggle_btn" onclick="window.emToggleAdvPanels()" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer;">⚙️ + વધુ વિગત (MOP/Gift/Split/વાયદો)</button>' +
+                                '<span id="em_imei_status" style="font-size:11px;font-weight:bold;color:#0369a1;"></span>' +
+                            '</div>' +
+                            '<div style="display:flex;gap:6px;">' +
+                                '<button type="button" onclick="window.emResetForm()" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;padding:6px 12px;border-radius:5px;font-weight:800;cursor:pointer;">🧹 ક્લિયર</button>' +
+                                '<button type="button" id="em_save_btn" onclick="window.emSaveEntry()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:white;border:none;padding:7px 18px;border-radius:6px;font-weight:900;font-size:12.5px;cursor:pointer;box-shadow:0 2px 6px rgba(22,163,74,0.35);">💾 એન્ટ્રી સેવ & ઓટો-સિંક કરો</button>' +
+                            '</div>' +
+                        '</div>' +
                     '</div>' +
-                    '<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">#</th><th style="padding:6px;">રકમ</th><th style="padding:6px;text-align:left;">પાર્ટી & વિગત</th><th style="padding:6px;">હેડ / પ્રકાર</th><th style="padding:6px;">ગલ્લો / મોડ</th><th style="padding:6px;">સ્ટાફ</th><th style="padding:6px;">બેલેન્સ</th><th style="padding:6px;">એક્શન</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+
+                    // Vertical Daily Cash Box List right below Quick Entry
+                    '<div style="background:white;border:2px solid #cbd5e1;border-radius:10px;padding:9px 10px;">' +
+                        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin-bottom:6px;flex-wrap:wrap;gap:6px;">' +
+                            '<b style="color:#0f2043;font-size:13px;">📒 1_DAILY_CASH_BOX — તારીખ ' + cdEsc(_cdState.date) + ' (' + entries.length + ' સળંગ એન્ટ્રી)</b>' +
+                            '<span style="font-size:10.5px;color:#64748b;">- જમા/આવક | + ખર્ચ/જાવક/બાકી | 0.* = નોન-કેશ</span>' +
+                        '</div>' +
+                        '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr style="background:#1e293b;color:white;"><th style="padding:5px;">#</th><th style="padding:5px;">રકમ</th><th style="padding:5px;text-align:left;">પાર્ટી & વિગત</th><th style="padding:5px;">હેડ / પ્રકાર</th><th style="padding:5px;">ગલ્લો / મોડ</th><th style="padding:5px;">સ્ટાફ</th><th style="padding:5px;">બેલેન્સ</th><th style="padding:5px;">એક્શન</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+                    '</div>' +
                 '</div>' +
             '</div>';
     }
@@ -6029,15 +6232,17 @@ document.addEventListener('submit', function(e) {
 
     function buildRetailDaybookHtml(L) {
         var db = L.daybook || [];
+        var tot = L.daybook_totals || {};
         var sb = L.salesman_scoreboard || [];
         var rows = db.map(function(x) {
             return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;">' + cdEsc(x.date) + '</td><td style="padding:5px;"><button type="button" onclick="window.emOpenGstBill(\'' + cdEsc(x.bill_no) + '\')" style="background:#e0f2fe;border:1px solid #0284c7;padding:1px 6px;border-radius:3px;font-weight:bold;cursor:pointer;">' + cdEsc(x.bill_no) + '</button></td><td style="padding:5px;font-weight:bold;">' + cdEsc(x.salesman || '-') + '</td><td style="padding:5px;text-align:left;"><b>' + cdEsc(x.customer) + '</b> — ' + cdEsc(x.model) + '</td><td style="padding:5px;font-weight:800;">' + cdFmt(x.mop) + '</td><td style="padding:5px;color:#15803d;">' + cdFmt(x.cash) + '</td><td style="padding:5px;">' + cdFmt(x.card) + '</td><td style="padding:5px;color:#0284c7;">' + cdFmt(x.upi) + '</td><td style="padding:5px;">' + cdEsc(x.fin_co || '-') + '<div style="font-size:10px;">' + cdFmt(x.disb) + '</div></td><td style="padding:5px;font-weight:bold;color:' + (x.disc < 0 ? '#dc2626' : '#15803d') + ';">' + cdFmt(x.disc) + '</td><td style="padding:5px;">' + cdFmt(x.gift) + '</td><td style="padding:5px;">' + cdFmt(x.exch) + '</td><td style="padding:5px;color:#b45309;font-weight:800;">' + cdFmt(x.baki) + '</td><td style="padding:5px;">' + cdEsc(x.cf_name ? (x.cf_name + ': ' + cdFmt(x.cf_amt)) : '-') + '</td></tr>';
         }).join('') || '<tr><td colspan="14" style="padding:20px; text-align:center; color:#64748b;">હજુ કોઈ વેચાણ બિલ નથી.</td></tr>';
+        var totRow = db.length ? '<tr style="background:#fef9c3; font-weight:900; border-top:2px solid #0f2043;"><td colspan="4" style="padding:6px; text-align:right;">કુલ સરવાળો (TOTAL):</td><td style="padding:6px;">' + cdFmt(tot.mop) + '</td><td style="padding:6px;color:#15803d;">' + cdFmt(tot.cash) + '</td><td style="padding:6px;">' + cdFmt(tot.card) + '</td><td style="padding:6px;color:#0284c7;">' + cdFmt(tot.upi) + '</td><td style="padding:6px;">' + cdFmt(tot.disb) + '</td><td style="padding:6px;">' + cdFmt(tot.disc) + '</td><td style="padding:6px;">' + cdFmt(tot.gift) + '</td><td style="padding:6px;">' + cdFmt(tot.exch) + '</td><td style="padding:6px;color:#b45309;">' + cdFmt(tot.baki) + '</td><td style="padding:6px;">' + cdFmt(tot.cf_amt) + '</td></tr>' : '';
         var sbRows = sb.map(function(s) {
             return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;font-weight:900;">' + cdEsc(s.salesman) + '</td><td style="padding:5px;">' + s.today_bills + '</td><td style="padding:5px;">' + cdFmt(s.today_diff) + '</td><td style="padding:5px;font-weight:bold;">' + s.total_bills + '</td><td style="padding:5px;font-weight:900;">' + cdFmt(s.total_diff) + '</td></tr>';
         }).join('');
         return '<div style="display:grid; grid-template-columns:1.65fr 0.65fr; gap:10px; align-items:start;">' +
-            '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:10px;"><b style="font-size:13.5px; color:#0f2043;">📊 23_RETAIL_DAYBOOK — બિલ-મુજબ રિટેલ ડે-બુક (' + db.length + ' બિલ)</b><div style="overflow-x:auto; margin-top:7px;"><table style="width:100%; border-collapse:collapse; font-size:11px;"><thead><tr style="background:#0f172a; color:white;"><th style="padding:5px;">તારીખ</th><th style="padding:5px;">બિલ #</th><th style="padding:5px;">સેલ્સમેન</th><th style="padding:5px;text-align:left;">ગ્રાહક / મોડેલ</th><th style="padding:5px;">MOP</th><th style="padding:5px;">Cash</th><th style="padding:5px;">Card</th><th style="padding:5px;">UPI</th><th style="padding:5px;">Finance/Disb</th><th style="padding:5px;">Disc/Diff</th><th style="padding:5px;">Gift</th><th style="padding:5px;">Exch</th><th style="padding:5px;">Baki</th><th style="padding:5px;">CF</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+            '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:10px;"><b style="font-size:13.5px; color:#0f2043;">📊 23_RETAIL_DAYBOOK — બિલ-મુજબ રિટેલ ડે-બુક (' + db.length + ' બિલ)</b><div style="overflow-x:auto; margin-top:7px;"><table style="width:100%; border-collapse:collapse; font-size:11px;"><thead><tr style="background:#0f172a; color:white;"><th style="padding:5px;">તારીખ</th><th style="padding:5px;">બિલ #</th><th style="padding:5px;">સેલ્સમેન</th><th style="padding:5px;text-align:left;">ગ્રાહક / મોડેલ</th><th style="padding:5px;">MOP</th><th style="padding:5px;">Cash</th><th style="padding:5px;">Pinelabs</th><th style="padding:5px;">UPI</th><th style="padding:5px;">Finance/Disb</th><th style="padding:5px;">Disc/Diff</th><th style="padding:5px;">Gift</th><th style="padding:5px;">Exch</th><th style="padding:5px;">Baki</th><th style="padding:5px;">CF</th></tr></thead><tbody>' + rows + totRow + '</tbody></table></div></div>' +
             '<div style="background:white; border:2px solid #0284c7; border-radius:8px; padding:10px;"><b style="font-size:13px; color:#0369a1;">🏆 સેલ્સમેન સ્કોરબોર્ડ (આજ & કુલ)</b><table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-top:7px;"><thead><tr style="background:#0369a1; color:white;"><th style="padding:5px;">નામ</th><th style="padding:5px;">આજ બિલ</th><th style="padding:5px;">આજ Diff</th><th style="padding:5px;">કુલ બિલ</th><th style="padding:5px;">કુલ Diff</th></tr></thead><tbody>' + (sbRows || '<tr><td colspan="5" style="padding:12px;text-align:center;">ડેટા નથી</td></tr>') + '</tbody></table></div>' +
         '</div>';
     }
@@ -6062,19 +6267,26 @@ document.addEventListener('submit', function(e) {
     }
 
     function buildOutstandingHtml(L) {
+        var todayIso = new Date().toISOString().slice(0, 10);
         var rows = (L.outstanding || []).map(function(r) {
             var btn = r.net > 0 ? '<button type="button" onclick="window.emPrefillJama(\'' + cdEsc(r.customer) + '\',\'' + cdEsc(r.phone) + '\',' + r.net + ',\'' + cdEsc(r.bill_no) + '\')" style="background:#16a34a; color:white; border:none; padding:3px 9px; border-radius:4px; font-weight:800; cursor:pointer; font-size:11px;">💰 જમા લો</button>' : '<span style="color:#15803d;font-weight:bold;">✅ ક્લિયર</span>';
             var delB = ' <button type="button" onclick="window.emMasterDel(\'OUTSTANDING\',' + r.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:3px 6px;border-radius:4px;cursor:pointer;">🗑️</button>';
-            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">' + cdEsc(r.date) + '</td><td style="padding:6px;text-align:left;font-weight:800;">' + cdEsc(r.customer) + '<div style="font-size:10px;color:#64748b;">' + cdEsc(r.phone) + '</div></td><td style="padding:6px;">' + cdEsc(r.bill_no) + '</td><td style="padding:6px;">' + cdFmt(r.due) + '</td><td style="padding:6px;color:#15803d;">' + cdFmt(r.recv) + '</td><td style="padding:6px;font-weight:900;color:' + (r.net > 0 ? '#dc2626' : '#15803d') + ';">' + cdFmt(r.net) + '</td><td style="padding:6px;">' + cdEsc(r.salesman) + '</td><td style="padding:6px;white-space:nowrap;">' + btn + delB + '</td></tr>';
-        }).join('') || '<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">કોઈ ઉધાર / વસૂલાત એન્ટ્રી નથી.</td></tr>';
-        return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">📋 02_OUTSTANDING_BOOK — ગ્રાહક બાકી & વસૂલાત</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;text-align:left;">ગ્રાહક</th><th style="padding:6px;">બિલ #</th><th style="padding:6px;">બાકી (+)</th><th style="padding:6px;">જમા (-)</th><th style="padding:6px;">નેટ</th><th style="padding:6px;">સેલ્સમેન</th><th style="padding:6px;">એક્શન</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+            var isDueSoon = (r.due_date && r.net > 0 && r.due_date <= todayIso);
+            var dueCell = r.due_date ? ('<span style="padding:2px 6px;border-radius:4px;font-weight:800;' + (isDueSoon ? 'background:#fee2e2;color:#dc2626;' : 'background:#f1f5f9;color:#334155;') + '">' + (isDueSoon ? '⏰ ' : '📅 ') + cdEsc(r.due_date) + '</span>') : '-';
+            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">' + cdEsc(r.date) + '</td><td style="padding:6px;text-align:left;font-weight:800;">' + cdEsc(r.customer) + '<div style="font-size:10px;color:#64748b;">' + cdEsc(r.phone) + (r.guarantor ? ' | Ref: ' + cdEsc(r.guarantor) : '') + '</div></td><td style="padding:6px;">' + cdEsc(r.bill_no) + '</td><td style="padding:6px;">' + cdFmt(r.due) + '</td><td style="padding:6px;color:#15803d;">' + cdFmt(r.recv) + '</td><td style="padding:6px;font-weight:900;color:' + (r.net > 0 ? '#dc2626' : '#15803d') + ';">' + cdFmt(r.net) + '</td><td style="padding:6px;">' + dueCell + '</td><td style="padding:6px;">' + cdEsc(r.salesman) + '</td><td style="padding:6px;white-space:nowrap;">' + btn + delB + '</td></tr>';
+        }).join('') || '<tr><td colspan="9" style="padding:18px;text-align:center;color:#64748b;">કોઈ ઉધાર / વસૂલાત એન્ટ્રી નથી.</td></tr>';
+        return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">📋 02_OUTSTANDING_BOOK — ગ્રાહક બાકી & વસૂલાત</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;text-align:left;">ગ્રાહક</th><th style="padding:6px;">બિલ #</th><th style="padding:6px;">બાકી (+)</th><th style="padding:6px;">જમા (-)</th><th style="padding:6px;">નેટ</th><th style="padding:6px;">વાયદા તારીખ</th><th style="padding:6px;">સેલ્સમેન</th><th style="padding:6px;">એક્શન</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
 
     function buildGallaSummaryHtml(gallas, L) {
         var bRows = (L.galla_boxes || []).map(function(b) {
             return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;font-weight:900;">Box #' + b.box_no + '</td><td style="padding:6px;">' + cdEsc(b.box_date) + '</td><td style="padding:6px;">' + cdFmt(b.opening) + '</td><td style="padding:6px;">' + cdFmt(b.net_flow) + '</td><td style="padding:6px;font-weight:900;color:#15803d;">' + cdFmt(b.closing) + '</td><td style="padding:6px;">' + cdFmt(b.apx) + '</td><td style="padding:6px;font-weight:900;">' + cdFmt(b.diff) + '</td></tr>';
         }).join('') || '<tr><td colspan="7" style="padding:16px;text-align:center;">બોક્સ ઇતિહાસ નથી</td></tr>';
-        return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">🗄️ 03_4GALLA_SUMMARY — દૈનિક બોક્સ કેરી-ફોરવર્ડ સરવૈયું</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">બોક્સ</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપનિંગ</th><th style="padding:6px;">નેટ વ્યવહાર</th><th style="padding:6px;">રોકડ ક્લોઝિંગ</th><th style="padding:6px;">APX</th><th style="padding:6px;">તફાવત</th></tr></thead><tbody>' + bRows + '</tbody></table></div>';
+        var rRows = (L.recharge_logs || []).map(function(r) {
+            return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;">' + cdEsc(r.date) + '</td><td style="padding:5px;font-weight:bold;">' + cdEsc(r.operator) + '</td><td style="padding:5px;color:' + (r.is_in ? '#15803d' : '#dc2626') + ';font-weight:800;">' + (r.is_in ? '+' : '-') + cdFmt(r.amount) + '</td><td style="padding:5px;font-weight:bold;">' + cdFmt(r.jio_bal) + '</td><td style="padding:5px;font-weight:bold;">' + cdFmt(r.vi_bal) + '</td><td style="padding:5px;">' + cdEsc(r.remarks) + '</td></tr>';
+        }).join('');
+        var rechBox = rRows ? '<div style="background:white; border:2px solid #8b5cf6; border-radius:8px; padding:12px; margin-top:10px;"><b style="font-size:13.5px; color:#5b21b6;">📶 ગલ્લો ૩ — રિચાર્જ & JIO / VI LAPU બેલેન્સ લોગ</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#5b21b6; color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપરેટર</th><th style="padding:6px;">રકમ</th><th style="padding:6px;">JIO - BAL</th><th style="padding:6px;">VI - BAL</th><th style="padding:6px;">વિગત</th></tr></thead><tbody>' + rRows + '</tbody></table></div>' : '';
+        return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:12px;"><b style="font-size:13.5px;">🗄️ 03_4GALLA_SUMMARY — દૈનિક બોક્સ કેરી-ફોરવર્ડ સરવૈયું</b><table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;"><thead><tr style="background:#1e293b; color:white;"><th style="padding:6px;">બોક્સ</th><th style="padding:6px;">તારીખ</th><th style="padding:6px;">ઓપનિંગ</th><th style="padding:6px;">નેટ વ્યવહાર</th><th style="padding:6px;">રોકડ ક્લોઝિંગ</th><th style="padding:6px;">APX</th><th style="padding:6px;">તફાવત</th></tr></thead><tbody>' + bRows + '</tbody></table></div>' + rechBox;
     }
 
     function buildBuybackHtml(L) {
@@ -6140,6 +6352,21 @@ document.addEventListener('submit', function(e) {
                         '<div style="max-height:110px;overflow-y:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#92400e;color:white;"><th style="padding:3px;text-align:left;">કસ્ટમ વ્યવહાર હેડ</th><th style="padding:3px;">દિશા</th><th style="padding:3px;">ગલ્લો</th><th style="padding:3px;">હટાવો</th></tr></thead><tbody>' + chRows + '</tbody></table></div>' +
                     '</div>' +
                 '</div>' +
+            '</div>';
+        }
+
+        function buildDocVaultHtml(L) {
+            var docs = L.docs || [];
+            var rows = docs.map(function(d) {
+                var vUrl = getApiBase() + '/api/excel/doc-file/' + d.id + '?shop_id=' + encodeURIComponent(getSid());
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">' + cdEsc(d.date) + '</td><td style="padding:6px;"><span style="background:#eff6ff;color:#1d4ed8;padding:2px 6px;border-radius:4px;font-weight:800;font-size:11px;">' + cdEsc(d.category) + '</span></td><td style="padding:6px;text-align:left;font-weight:800;">' + cdEsc(d.name) + '</td><td style="padding:6px;">' + cdEsc(d.ref) + '</td><td style="padding:6px;">' + cdEsc(d.remarks) + '</td><td style="padding:6px;white-space:nowrap;"><a href="' + vUrl + '" target="_blank" style="background:#0284c7;color:white;padding:3px 9px;border-radius:4px;text-decoration:none;font-weight:800;font-size:11px;">👁️ જુઓ / ડાઉનલોડ</a> <button type="button" onclick="window.emDelDoc(' + d.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:3px 7px;border-radius:4px;cursor:pointer;font-weight:800;">🗑️</button></td></tr>';
+            }).join('') || '<tr><td colspan="6" style="padding:20px;text-align:center;color:#64748b;">હજુ કોઈ ડોક્યુમેન્ટ અપલોડ કરેલ નથી. ઉપરથી "➕ નવો ડોક્યુમેન્ટ / KYC / DO અપલોડ" કરો.</td></tr>';
+            return '<div style="background:white; border:2px solid #7c3aed; border-radius:8px; padding:12px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+                    '<b style="font-size:14px;color:#5b21b6;">📁 21_DOCUMENT_VAULT — ગ્રાહક ફોટો, આધાર કાર્ડ, પાન કાર્ડ & ફાઇનાન્સ DO વોલ્ટ (' + docs.length + ')</b>' +
+                    '<button type="button" onclick="window.openDocVaultModal()" style="background:#7c3aed;color:white;border:none;padding:7px 14px;border-radius:6px;font-weight:900;cursor:pointer;">➕ ડોક્યુમેન્ટ / KYC / DO અપલોડ કરો</button>' +
+                '</div>' +
+                '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#4c1d95;color:white;"><th style="padding:6px;">તારીખ</th><th style="padding:6px;">પ્રકાર (Category)</th><th style="padding:6px;text-align:left;">ફાઇલ નામ</th><th style="padding:6px;">ગ્રાહક / મોબાઈલ / DO #</th><th style="padding:6px;">વિગત</th><th style="padding:6px;">જુઓ / હટાવો</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
             '</div>';
         }
 
@@ -6218,14 +6445,20 @@ document.addEventListener('submit', function(e) {
             // MODAL 2: TALLY / APX MULTI-PIECE & IMEI SCAN SALE BILL
             '<div id="em_tally_sale_modal" class="modal-bg" style="display:none; z-index:99990;">' +
                 '<div style="width:96%; max-width:1020px; max-height:92vh; overflow-y:auto; background:white; border:2.5px solid #15803d; border-radius:10px; padding:16px;">' +
-                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #dcfce7; padding-bottom:8px; margin-bottom:10px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #dcfce7; padding-bottom:8px; margin-bottom:8px;">' +
                         '<b style="font-size:15px; color:#166534;">🧾 ટેલી / APX મલ્ટી-પીસ & IMEI સ્કેન વેચાણ બિલ</b>' +
                         '<button type="button" onclick="window.emCloseModal(\'em_tally_sale_modal\')" style="background:#fee2e2; color:#dc2626; border:none; padding:5px 10px; border-radius:5px; font-weight:900; cursor:pointer;">✖ બંધ કરો</button>' +
                     '</div>' +
-                    '<div style="display:grid; grid-template-columns:1.2fr 0.9fr 0.8fr 0.9fr 1fr; gap:7px; margin-bottom:8px;">' +
+                    '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px; background:#f1f5f9; padding:6px; border-radius:6px;">' +
+                        '<button type="button" id="ts_mode_cash" onclick="window.emSetTallySaleMode(\'CASH\')" style="background:#047857;color:white;border:none;padding:6px 12px;border-radius:5px;font-weight:900;cursor:pointer;font-size:12px;">💵 ૧. કેશ + બાયબેક (સામ-સામે)</button>' +
+                        '<button type="button" id="ts_mode_credit" onclick="window.emSetTallySaleMode(\'CREDIT\')" style="background:#b45309;color:white;border:none;padding:6px 12px;border-radius:5px;font-weight:900;cursor:pointer;font-size:12px;">📋 ૨. ક્રેડિટ / બાકી (Split + વાયદા તારીખ)</button>' +
+                        '<button type="button" id="ts_mode_finance" onclick="window.emSetTallySaleMode(\'FINANCE\')" style="background:#1d4ed8;color:white;border:none;padding:6px 12px;border-radius:5px;font-weight:900;cursor:pointer;font-size:12px;">💳 ૩. ફાઇનાન્સ (DO કોડ + Split + વાયદો)</button>' +
+                    '</div>' +
+                    '<div style="display:grid; grid-template-columns:1.1fr 0.9fr 0.8fr 0.8fr 0.8fr 1fr; gap:6px; margin-bottom:8px;">' +
                         '<div><label style="font-size:10.5px; font-weight:800;">ગ્રાહકનું નામ:</label><input type="text" id="ts_cust" list="em_cust_dl" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;"></div>' +
                         '<div><label style="font-size:10.5px; font-weight:800;">મોબાઈલ & ગામ:</label><div style="display:flex;gap:3px;"><input type="text" id="ts_phone" placeholder="મોબાઈલ" style="width:55%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"><input type="text" id="ts_vil" placeholder="ગામ" style="width:45%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div></div>' +
                         '<div><label style="font-size:10.5px; font-weight:800;">બિલ # & તારીખ:</label><div style="display:flex;gap:3px;"><input type="text" id="ts_bno" placeholder="AUTO" style="width:48%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"><input type="date" id="ts_dt" value="' + cdEsc(_cdState.date) + '" style="width:52%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div></div>' +
+                        '<div><label style="font-size:10.5px; font-weight:800; color:#be123c;">📅 વાયદાની તારીખ:</label><input type="date" id="ts_due_date" style="width:100%;padding:5px;border:1.5px solid #e11d48;border-radius:4px;font-weight:bold;"></div>' +
                         '<div><label style="font-size:10.5px; font-weight:800;">સેલ્સમેન:</label><input type="text" id="ts_sm" list="em_staff_dl" placeholder="સેલ્સમેન" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
                         '<div><label style="font-size:10.5px; font-weight:800; color:#1d4ed8;">DO કોડ (ફાઇનાન્સ હોય તો):</label><div style="display:flex;gap:3px;"><input type="text" id="ts_do_code" placeholder="DO Code" style="flex:1;padding:6px;border:1.5px solid #2563eb;border-radius:4px;"><button type="button" onclick="window.emTallyDoLookup()" style="background:#1d4ed8;color:white;border:none;padding:5px 8px;border-radius:4px;font-weight:800;cursor:pointer;">⚡</button></div></div>' +
                     '</div>' +
@@ -6240,12 +6473,13 @@ document.addEventListener('submit', function(e) {
                     '<div id="ts_scan_msg" style="font-size:11.5px; font-weight:bold; margin-bottom:6px;"></div>' +
                     '<div id="ts_grid_wrap"></div>' +
                     // Payment Split Strip
-                    '<div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; background:#fefce8; border:1px solid #eab308; padding:8px; border-radius:6px; margin-top:8px;">' +
+                    '<div style="display:grid; grid-template-columns:1fr 0.7fr 0.7fr 0.7fr 0.7fr 1.1fr 0.8fr; gap:5px; background:#fefce8; border:1px solid #eab308; padding:8px; border-radius:6px; margin-top:8px;">' +
                         '<div><label style="font-size:10px; font-weight:800;">મુખ્ય મોડ:</label><select id="ts_paymode" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"><option value="Cash (Galla)">Cash (Galla)</option><option value="UPI - PhonePe">UPI</option><option value="Card Swipe">Card Swipe</option><option value="NEFT / Bank">NEFT / Bank</option><option value="Credit / BAKI (Udhar)">Credit (Baki)</option><option value="Split Mix">Split Mix</option></select></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">Cash (₹):</label><input type="text" id="ts_sp_cash" value="0" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">UPI/Card (₹):</label><input type="text" id="ts_sp_on" value="0" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">બાકી (₹):</label><input type="text" id="ts_sp_baki" value="0" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
-                        '<div><label style="font-size:10px; font-weight:800;">એક્સચેન્જ / BB (₹):</label><input type="text" id="ts_sp_bb" value="0" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">બાયબેક (₹):</label><input type="text" id="ts_sp_bb" value="0" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">જૂનો ફોન મોડેલ:</label><input type="text" id="ts_bb_mod" placeholder="Old Model & IMEI" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"></div>' +
                         '<div><label style="font-size:10px; font-weight:800;">ફાઇનાન્સ લોન (₹):</label><input type="text" id="ts_loan" value="0" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;"><input type="hidden" id="ts_finco"><input type="hidden" id="ts_emi"></div>' +
                     '</div>' +
                     '<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">' +
@@ -6296,6 +6530,30 @@ document.addEventListener('submit', function(e) {
                         '</div>' +
                     '</div>' +
                 '</div>' +
+            '</div>' +
+
+            // MODAL 4: KYC / PHOTO / AADHAAR / PAN / FINANCE DO DOCUMENT UPLOAD VAULT
+            '<div id="em_doc_vault_modal" class="modal-bg" style="display:none; z-index:99990;">' +
+                '<div style="width:94%; max-width:560px; background:white; border:2.5px solid #7c3aed; border-radius:10px; padding:16px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #ede9fe; padding-bottom:8px; margin-bottom:10px;">' +
+                        '<b style="font-size:15px; color:#5b21b6;">📁 ડોક્યુમેન્ટ / KYC / DO અપલોડ (ફોટો, આધાર, પાન, DO)</b>' +
+                        '<button type="button" onclick="window.emCloseModal(\'em_doc_vault_modal\')" style="background:#fee2e2; color:#dc2626; border:none; padding:5px 10px; border-radius:5px; font-weight:900; cursor:pointer;">✖ બંધ કરો</button>' +
+                    '</div>' +
+                    '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">' +
+                        '<div><label style="font-size:11px; font-weight:800;">ડોક્યુમેન્ટ પ્રકાર:</label><select id="dv_cat" style="width:100%;padding:6px;border:1px solid #8b5cf6;border-radius:4px;font-weight:bold;">' +
+                            '<option value="FINANCE_DO">💳 ફાઇનાન્સ DO કોપી (DO Letter)</option>' +
+                            '<option value="CUSTOMER_PHOTO">🧑 ગ્રાહકનો ફોટો (Customer Photo)</option>' +
+                            '<option value="AADHAAR">🪪 આધાર કાર્ડ (Aadhaar Card)</option>' +
+                            '<option value="PAN">💳 પાન કાર્ડ (PAN Card)</option>' +
+                            '<option value="OTHER">📄 અન્ય KYC / બિલ</option>' +
+                        '</select></div>' +
+                        '<div><label style="font-size:11px; font-weight:800;">ગ્રાહક નામ / મોબાઈલ / DO #:</label><input type="text" id="dv_ref" placeholder="દા.ત. રમેશભાઈ / DO-8899" style="width:100%;padding:6px;border:1px solid #8b5cf6;border-radius:4px;"></div>' +
+                    '</div>' +
+                    '<div style="margin-bottom:8px;"><label style="font-size:11px; font-weight:800;">નોંધ / વિગત:</label><input type="text" id="dv_rem" placeholder="વૈકલ્પિક નોંધ..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                    '<div style="margin-bottom:12px;"><label style="font-size:11px; font-weight:800;">ફાઇલ પસંદ કરો (Photo / PDF / Image):</label><input type="file" id="dv_file" accept=".pdf,.png,.jpg,.jpeg,.webp" style="width:100%;padding:6px;border:1.5px solid #7c3aed;border-radius:5px;background:#f5f3ff;"></div>' +
+                    '<div id="dv_status" style="font-size:12px;font-weight:bold;margin-bottom:8px;"></div>' +
+                    '<div style="text-align:right;"><button type="button" onclick="window.emUploadDocVault()" style="background:#7c3aed;color:white;border:none;padding:9px 20px;border-radius:6px;font-weight:900;cursor:pointer;">⬆️ અપલોડ & વોલ્ટમાં સેવ કરો</button></div>' +
+                '</div>' +
             '</div>';
     }
 
@@ -6321,6 +6579,33 @@ document.addEventListener('submit', function(e) {
         await window.renderCashDeskWorkspace('1_DAILY_CASH_BOX');
     };
 
+    window.emPickHeadCat = function(cat) {
+        var sel = document.getElementById('em_head');
+        if (!sel) return;
+        for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].getAttribute('data-cat') === cat) {
+                sel.selectedIndex = i;
+                window.emOnHeadChange();
+                var amtEl = document.getElementById('em_amt');
+                if (amtEl) amtEl.focus();
+                return;
+            }
+        }
+    };
+
+    window.emToggleAdvPanels = function() {
+        _cdState.advOpen = !_cdState.advOpen;
+        var exEl = document.getElementById('em_dyn_extras');
+        var spEl = document.getElementById('em_dyn_split');
+        var duEl = document.getElementById('em_dyn_due');
+        var btn = document.getElementById('em_adv_toggle_btn');
+        var show = !!_cdState.advOpen;
+        if (exEl) exEl.style.display = show ? 'block' : 'none';
+        if (spEl && show) spEl.style.display = 'block';
+        if (duEl && show) duEl.style.display = 'block';
+        if (btn) btn.innerText = show ? '🔼 વધારાના ખાનાં છુપાવો' : '⚙️ + વધુ વિગત (MOP/Gift/Split/વાયદો)';
+    };
+
     window.emOnHeadChange = function() {
         var sel = document.getElementById('em_head');
         if (!sel || !sel.selectedOptions || !sel.selectedOptions[0]) return;
@@ -6334,22 +6619,32 @@ document.addEventListener('submit', function(e) {
         if (pm) {
             if (defG === '0.Credit-Udhar') pm.value = 'Credit / BAKI (Udhar)';
             else if (defG === '0.Bank-UPI') pm.value = 'UPI - Google Pay';
+            else if (defG === '0.Bank-Card') pm.value = 'Card Swipe (POS)';
             else if (defG === '0.Bank-NEFT') pm.value = 'NEFT / RTGS / Bank';
             else if (defG === '0.Scheme-CN') pm.value = 'Company Scheme / CN';
             else if (defG === '0.Exchange') pm.value = 'Exchange Only';
             else pm.value = 'Cash (Galla)';
         }
         var isFin = (cat === 'FINANCE_DO');
-        var isRetEx = (cat === 'RETAIL_SALE' || cat === 'FINANCE_DO' || cat === 'EXCHANGE' || cat === 'RETAIL_PURCHASE');
-        var isSplitCap = (cat === 'RETAIL_SALE' || cat === 'FINANCE_DO');
+        var isCashBb = (cat === 'RETAIL_SALE_CASH');
+        var isSplitCap = (cat === 'RETAIL_SALE_CREDIT');
+        var isDueCap = (cat === 'RETAIL_SALE_CREDIT' || cat === 'BAKI');
+        var isRech = (cat === 'RECH_TX');
+        var isCard = (cat === 'DIGITAL_SETTLED' || cat === 'DIGITAL_PENDING');
         var isDep5 = (cat === 'BANK_DEP5');
         var isTrf = (cat === 'TRANSFER');
         var isBb = (cat === 'BB_SELL' || cat === 'BB_REPAIR');
         var isJama = (cat === 'JAMA');
-        var isBankPick = (cat === 'BANK_DEP5' || cat === 'FINANCE_DISB' || cat === 'DIGITAL_SETTLED');
+        var isBankPick = (cat === 'BANK_DEP5' || cat === 'FINANCE_DISB');
+        _cdState.advOpen = false;
+        if (document.getElementById('em_adv_toggle_btn')) document.getElementById('em_adv_toggle_btn').innerText = '⚙️ + વધુ વિગત (MOP/Gift/Split/વાયદો)';
         if (document.getElementById('em_dyn_fin')) document.getElementById('em_dyn_fin').style.display = isFin ? 'block' : 'none';
-        if (document.getElementById('em_dyn_extras')) document.getElementById('em_dyn_extras').style.display = isRetEx ? 'block' : 'none';
+        if (document.getElementById('em_dyn_cash_bb')) document.getElementById('em_dyn_cash_bb').style.display = isCashBb ? 'block' : 'none';
+        if (document.getElementById('em_dyn_extras')) document.getElementById('em_dyn_extras').style.display = 'none';
         if (document.getElementById('em_dyn_split')) document.getElementById('em_dyn_split').style.display = isSplitCap ? 'block' : 'none';
+        if (document.getElementById('em_dyn_due')) document.getElementById('em_dyn_due').style.display = isDueCap ? 'block' : 'none';
+        if (document.getElementById('em_dyn_rech')) document.getElementById('em_dyn_rech').style.display = isRech ? 'block' : 'none';
+        if (document.getElementById('em_dyn_card')) document.getElementById('em_dyn_card').style.display = isCard ? 'block' : 'none';
         if (document.getElementById('em_dyn_dep5')) document.getElementById('em_dyn_dep5').style.display = isDep5 ? 'block' : 'none';
         if (document.getElementById('em_dyn_trf')) document.getElementById('em_dyn_trf').style.display = isTrf ? 'block' : 'none';
         if (document.getElementById('em_dyn_bb')) document.getElementById('em_dyn_bb').style.display = isBb ? 'block' : 'none';
@@ -6509,10 +6804,11 @@ document.addEventListener('submit', function(e) {
 
     window.emSyncSplitTotal = function() {
         var sc = cdEvalMath((document.getElementById('em_sp_cash') || {}).value);
+        var scd = cdEvalMath((document.getElementById('em_sp_card') || {}).value);
         var so = cdEvalMath((document.getElementById('em_sp_on') || {}).value);
         var sb = cdEvalMath((document.getElementById('em_sp_baki') || {}).value);
         var sbb = cdEvalMath((document.getElementById('em_sp_bbamt') || {}).value);
-        var tot = sc + so + sb + sbb;
+        var tot = sc + scd + so + sb + sbb;
         if (tot > 0 && document.getElementById('em_amt')) document.getElementById('em_amt').value = tot;
     };
 
@@ -6538,12 +6834,19 @@ document.addEventListener('submit', function(e) {
         }
     };
 
+    window.emSyncCashBbTotal = function() {
+        var tot = cdEvalMath((document.getElementById('em_cbb_cash') || {}).value) +
+                  cdEvalMath((document.getElementById('em_cbb_bbamt') || {}).value);
+        if (document.getElementById('em_amt')) document.getElementById('em_amt').value = tot;
+        if (document.getElementById('em_mop') && tot > 0) document.getElementById('em_mop').value = tot;
+    };
+
     window.emResetForm = function() {
         _cdState.editId = 0;
-        ['em_amt','em_acc','em_phone','em_village','em_bill','em_rem','em_salesman','em_imei','em_do_lookup_inp','em_mob2','em_refnm','em_cfnm','em_sp_bbmod'].forEach(function(id){
+        ['em_amt','em_acc','em_phone','em_village','em_bill','em_rem','em_salesman','em_imei','em_do_lookup_inp','em_mob2','em_refnm','em_cfnm','em_sp_bbmod','em_cbb_bbmod','em_due_date'].forEach(function(id){
             var el = document.getElementById(id); if (el) el.value = '';
         });
-        ['em_loan_amt','em_extra_amt','em_emi_amt','em_mop','em_gift','em_cfamt','em_sp_cash','em_sp_on','em_sp_baki','em_sp_bbamt','em_dep_yest','em_dep_today','em_dep_acc','em_dep_rec','em_dep_prf'].forEach(function(id){
+        ['em_loan_amt','em_extra_amt','em_emi_amt','em_mop','em_gift','em_cfamt','em_sp_cash','em_sp_card','em_sp_on','em_sp_baki','em_sp_bbamt','em_cbb_cash','em_cbb_bbamt','em_jio_bal','em_vi_bal','em_card_cb','em_dep_yest','em_dep_today','em_dep_acc','em_dep_rec','em_dep_prf'].forEach(function(id){
             var el = document.getElementById(id); if (el) el.value = '0';
         });
         if (document.getElementById('em_use_split')) document.getElementById('em_use_split').checked = false;
@@ -6554,6 +6857,28 @@ document.addEventListener('submit', function(e) {
     window.emSaveEntry = async function() {
         var headSel = document.getElementById('em_head');
         var cat = (headSel && headSel.selectedOptions[0]) ? headSel.selectedOptions[0].getAttribute('data-cat') : 'EXPENSE';
+        var useSplit = !!(document.getElementById('em_use_split') && document.getElementById('em_use_split').checked);
+        var spCash = (document.getElementById('em_sp_cash') || {}).value || '0';
+        var spCard = (document.getElementById('em_sp_card') || {}).value || '0';
+        var spOn = (document.getElementById('em_sp_on') || {}).value || '0';
+        var spBaki = (document.getElementById('em_sp_baki') || {}).value || '0';
+        var spBb = (document.getElementById('em_sp_bbamt') || {}).value || '0';
+        var spBbMod = (document.getElementById('em_sp_bbmod') || {}).value || '';
+        if (cat === 'RETAIL_SALE_CASH') {
+            var cbbCash = cdEvalMath((document.getElementById('em_cbb_cash') || {}).value);
+            var cbbBb = cdEvalMath((document.getElementById('em_cbb_bbamt') || {}).value);
+            if (cbbBb > 0) {
+                useSplit = true;
+                spCash = String(cbbCash);
+                spCard = '0';
+                spOn = '0';
+                spBaki = '0';
+                spBb = String(cbbBb);
+                spBbMod = (document.getElementById('em_cbb_bbmod') || {}).value || 'Old Phone';
+            }
+        } else if ((cat === 'RETAIL_SALE_CREDIT' || cat === 'FINANCE_DO') && (cdEvalMath(spCash) > 0 || cdEvalMath(spCard) > 0 || cdEvalMath(spOn) > 0 || cdEvalMath(spBaki) > 0 || cdEvalMath(spBb) > 0)) {
+            useSplit = true;
+        }
         var payload = {
             shop_id: getSid(),
             edition: _cdState.edition,
@@ -6586,13 +6911,20 @@ document.addEventListener('submit', function(e) {
             cf_name: (document.getElementById('em_cfnm') || {}).value || '',
             cf_amt: (document.getElementById('em_cfamt') || {}).value || '0',
             cf_mode: (document.getElementById('em_cfmode') || {}).value || 'Cash',
-            use_split: !!(document.getElementById('em_use_split') && document.getElementById('em_use_split').checked),
-            sp_cash: (document.getElementById('em_sp_cash') || {}).value || '0',
-            sp_online: (document.getElementById('em_sp_on') || {}).value || '0',
+            due_date: (document.getElementById('em_due_date') || {}).value || '',
+            use_split: useSplit,
+            sp_cash: spCash,
+            sp_card: spCard,
+            sp_online: spOn,
             sp_online_mode: (document.getElementById('em_sp_on_mode') || {}).value || 'UPI',
-            sp_baki: (document.getElementById('em_sp_baki') || {}).value || '0',
-            sp_bb_amt: (document.getElementById('em_sp_bbamt') || {}).value || '0',
-            sp_bb_model: (document.getElementById('em_sp_bbmod') || {}).value || '',
+            sp_baki: spBaki,
+            sp_bb_amt: spBb,
+            sp_bb_model: spBbMod,
+            jio_bal: (document.getElementById('em_jio_bal') || {}).value || '0',
+            vi_bal: (document.getElementById('em_vi_bal') || {}).value || '0',
+            card_bank: (document.getElementById('em_card_bank') || {}).value || '',
+            cashback_amt: (document.getElementById('em_card_cb') || {}).value || '0',
+            card_tx_type: (document.getElementById('em_card_type') || {}).value || 'SETTLED',
             dep_yest: (document.getElementById('em_dep_yest') || {}).value || '0',
             dep_today: (document.getElementById('em_dep_today') || {}).value || '0',
             dep_acc: (document.getElementById('em_dep_acc') || {}).value || '0',
@@ -6634,6 +6966,14 @@ document.addEventListener('submit', function(e) {
         if (document.getElementById('em_cfnm')) document.getElementById('em_cfnm').value = m.cf_name || '';
         if (document.getElementById('em_cfamt')) document.getElementById('em_cfamt').value = m.cf_amt || 0;
         if (document.getElementById('em_loan_amt')) document.getElementById('em_loan_amt').value = m.loan_amt || 0;
+        if (document.getElementById('em_jio_bal')) document.getElementById('em_jio_bal').value = m.jio_bal || 0;
+        if (document.getElementById('em_vi_bal')) document.getElementById('em_vi_bal').value = m.vi_bal || 0;
+        if (document.getElementById('em_card_bank')) document.getElementById('em_card_bank').value = m.card_bank || '';
+        if (document.getElementById('em_card_cb')) document.getElementById('em_card_cb').value = m.cashback_amt || 0;
+        if (document.getElementById('em_card_type')) document.getElementById('em_card_type').value = m.card_tx_type || 'SETTLED';
+        if ((Number(e.mop_amt || 0) > 0 || Number(m.gift || 0) > 0 || Number(m.cf_amt || 0) > 0 || m.mob2 || m.ref_name) && !_cdState.advOpen) {
+            window.emToggleAdvPanels();
+        }
         if (document.getElementById('em_save_btn')) document.getElementById('em_save_btn').innerText = '✅ એડિટ #' + id + ' અપડેટ કરો';
         if (document.getElementById('em_form_title')) document.getElementById('em_form_title').innerText = '✏️ એન્ટ્રી #' + id + ' સુધારી રહ્યા છીએ (અપડેટ પછી બધું ફરી સિંક થશે)';
         window.scrollTo(0, 0);
@@ -6661,12 +7001,15 @@ document.addEventListener('submit', function(e) {
         var coinsV = cdEvalMath((document.getElementById('cd_coins') || {}).value);
         phys += coinsV;
         if (document.getElementById('cd_tcoins')) document.getElementById('cd_tcoins').innerText = cdFmt(coinsV);
-        var netEnt = (_cdState.wsData && _cdState.wsData.active_box) ? Number(_cdState.wsData.active_box.entries_net_sum || 0) : 0;
-        var compTot = phys > 0 ? (phys + netEnt) : ((_cdState.wsData && _cdState.wsData.active_box) ? _cdState.wsData.active_box.closing_cash : 0);
+        var bookClosing = (_cdState.wsData && _cdState.wsData.active_box) ? Number(_cdState.wsData.active_box.closing_cash || 0) : 0;
+        var cashDiff = phys > 0 ? (phys - bookClosing) : 0;
         var apxV = cdEvalMath((document.getElementById('cd_apx_amt') || {}).value);
-        var diffV = apxV > 0 ? (apxV - compTot) : 0;
+        var apxBase = phys > 0 ? phys : bookClosing;
+        var diffV = apxV > 0 ? (apxV - apxBase) : 0;
         if (document.getElementById('cd_phys_tot')) document.getElementById('cd_phys_tot').innerText = cdFmt(phys);
-        if (document.getElementById('cd_comp_tot')) document.getElementById('cd_comp_tot').innerText = cdFmt(compTot);
+        if (document.getElementById('cd_comp_tot')) document.getElementById('cd_comp_tot').innerText = cdFmt(bookClosing);
+        var cdEl = document.getElementById('cd_cash_diff');
+        if (cdEl) { cdEl.innerText = cdFmt(cashDiff); cdEl.style.color = Math.abs(cashDiff) < 0.01 ? '#15803d' : (cashDiff > 0 ? '#0284c7' : '#dc2626'); }
         var dfEl = document.getElementById('cd_diff_val');
         if (dfEl) { dfEl.innerText = cdFmt(diffV); dfEl.style.color = Math.abs(diffV) < 0.01 ? '#15803d' : (diffV > 0 ? '#0284c7' : '#dc2626'); }
     };
@@ -6892,11 +7235,33 @@ document.addEventListener('submit', function(e) {
         }
         if (document.getElementById('ts_scan_msg')) document.getElementById('ts_scan_msg').innerHTML = '<span style="color:#1d4ed8;">' + cdEsc(d.msg) + '</span>';
     };
+    window.emSetTallySaleMode = function(mode) {
+        var tot = (_cdState.tallySaleItems || []).reduce(function(a, x){ return a + Math.max(0, Number(x.rate || 0) - Number(x.discount || 0)); }, 0);
+        var pm = document.getElementById('ts_paymode');
+        if (mode === 'CASH') {
+            if (pm) pm.value = 'Cash (Galla)';
+            if (document.getElementById('ts_sp_on')) document.getElementById('ts_sp_on').value = '0';
+            if (document.getElementById('ts_sp_baki')) document.getElementById('ts_sp_baki').value = '0';
+            if (document.getElementById('ts_loan')) document.getElementById('ts_loan').value = '0';
+            if (tot > 0 && document.getElementById('ts_sp_cash')) document.getElementById('ts_sp_cash').value = tot - cdEvalMath((document.getElementById('ts_sp_bb') || {}).value);
+        } else if (mode === 'CREDIT') {
+            if (pm) pm.value = 'Split Mix';
+            if (document.getElementById('ts_loan')) document.getElementById('ts_loan').value = '0';
+            if (tot > 0 && cdEvalMath((document.getElementById('ts_sp_baki') || {}).value) === 0 && document.getElementById('ts_sp_baki')) document.getElementById('ts_sp_baki').value = tot;
+        } else if (mode === 'FINANCE') {
+            if (pm) pm.value = 'Split Mix';
+            setTimeout(function(){ var d = document.getElementById('ts_do_code'); if (d) d.focus(); }, 40);
+        }
+        var msg = document.getElementById('ts_scan_msg');
+        if (msg) msg.innerHTML = '<span style="color:#0369a1;">મોડ પસંદ થયો: <b>' + mode + '</b></span>';
+    };
+
     window.emSaveTallySale = async function(printAfter) {
         if (!(_cdState.tallySaleItems || []).length) { alert('❌ બિલમાં ઓછામાં ઓછો ૧ ફોન / આઇટમ ઉમેરો!'); return; }
         var payload = {
             shop_id: getSid(),
             bill_date: (document.getElementById('ts_dt') || {}).value || _cdState.date,
+            due_date: (document.getElementById('ts_due_date') || {}).value || '',
             customer_name: (document.getElementById('ts_cust') || {}).value || 'વોક-ઇન ગ્રાહક',
             phone: (document.getElementById('ts_phone') || {}).value || '',
             village: (document.getElementById('ts_vil') || {}).value || '',
@@ -6907,6 +7272,7 @@ document.addEventListener('submit', function(e) {
             sp_online: (document.getElementById('ts_sp_on') || {}).value || '0',
             sp_baki: (document.getElementById('ts_sp_baki') || {}).value || '0',
             sp_bb_amt: (document.getElementById('ts_sp_bb') || {}).value || '0',
+            sp_bb_model: (document.getElementById('ts_bb_mod') || {}).value || '',
             loan_amt: (document.getElementById('ts_loan') || {}).value || '0',
             fin_co: (document.getElementById('ts_finco') || {}).value || '',
             do_ref: (document.getElementById('ts_do_code') || {}).value || '',
@@ -7018,7 +7384,7 @@ document.addEventListener('submit', function(e) {
         drawExcelMasterUI();
         setTimeout(function() {
             var hs = document.getElementById('em_head');
-            if (hs) { hs.value = 'FINANCE (DO / Loan Disburse)'; window.emOnHeadChange(); }
+            if (hs) { hs.value = 'FINANCE (DO / Loan + Split + Promise Date)'; window.emOnHeadChange(); }
             var map = [
                 ['fd_cust','em_acc'], ['fd_phone','em_phone'], ['fd_addr','em_village'],
                 ['fd_do','em_bill'], ['fd_mod','em_rem'], ['fd_imei','em_imei'],
@@ -7048,6 +7414,50 @@ document.addEventListener('submit', function(e) {
             if (document.getElementById('ts_emi')) document.getElementById('ts_emi').value = (document.getElementById('fd_emi') || {}).value || '0';
             if (document.getElementById('ts_paymode')) document.getElementById('ts_paymode').value = 'Split Mix';
         }, 60);
+    };
+
+    // MODAL 4: KYC / PHOTO / AADHAAR / PAN / DO VAULT & CLEAN SAMPLE WIPE
+    window.openDocVaultModal = function() {
+        var m = document.getElementById('em_doc_vault_modal');
+        if (m) m.style.display = 'flex';
+    };
+    window.emUploadDocVault = async function() {
+        var fInp = document.getElementById('dv_file');
+        if (!fInp || !fInp.files || !fInp.files[0]) { alert('❌ કૃપા કરીને અપલોડ કરવા માટે ફાઇલ પસંદ કરો!'); return; }
+        var fd = new FormData();
+        fd.append('shop_id', getSid());
+        fd.append('category', (document.getElementById('dv_cat') || {}).value || 'OTHER');
+        fd.append('related_ref', (document.getElementById('dv_ref') || {}).value || '');
+        fd.append('remarks', (document.getElementById('dv_rem') || {}).value || '');
+        fd.append('file', fInp.files[0]);
+        var st = document.getElementById('dv_status');
+        if (st) st.innerText = '⏳ ડોક્યુમેન્ટ અપલોડ થઈ રહ્યું છે...';
+        var r = await fetch(getApiBase() + '/api/excel/doc-upload', { method: 'POST', body: fd });
+        var d = await r.json();
+        if (st) st.innerHTML = '<span style="color:' + (d.ok ? '#15803d' : '#dc2626') + ';">' + cdEsc(d.msg || 'Done') + '</span>';
+        if (d.ok) {
+            window.emCloseModal('em_doc_vault_modal');
+            await window.renderCashDeskWorkspace('21_DOCUMENT_VAULT');
+        }
+    };
+    window.emDelDoc = async function(id) {
+        if (!id || !confirm('આ ડોક્યુમેન્ટ વોલ્ટમાંથી હટાવવું છે?')) return;
+        await fetch(getApiBase() + '/api/excel/doc-delete', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ shop_id: getSid(), id: id })
+        });
+        await window.renderCashDeskWorkspace('21_DOCUMENT_VAULT');
+    };
+    window.emWipeSampleClean = async function() {
+        var sid = getSid();
+        if (!confirm('શું તમે સેમ્પલ સ્ટોર "' + sid + '" ની બધી ડમી/ટેસ્ટ એન્ટ્રીઓ હટાવીને ₹0 કોરો ધાકોડ કરવા માંગો છો?')) return;
+        var r = await fetch(getApiBase() + '/api/excel/wipe-sample-clean', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ shop_id: sid })
+        });
+        var d = await r.json();
+        alert(d.msg || '₹0 ક્લીન થઈ ગયું!');
+        await window.renderCashDeskWorkspace('1_DAILY_CASH_BOX');
     };
 })();
 </script></body>
