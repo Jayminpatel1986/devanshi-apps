@@ -12,25 +12,78 @@
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
 <script id="erp_cloud_api_router_v2026">
 (function() {
+  var CLOUD_URL = 'https://devanshi-mansvi-software-5agh.onrender.com';
   var _isLocalHost = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-  var _savedBase = localStorage.getItem('erp_cloud_api_base') || '';
-  if (_savedBase && /devanshi-mansvi-erp\.onrender\.com|devanshi-mansvi-software\.onrender\.com/i.test(_savedBase)) { _savedBase = 'https://devanshi-mansvi-software-5agh.onrender.com'; localStorage.setItem('erp_cloud_api_base', _savedBase); }
-  window.DEFAULT_RENDER_URL = _isLocalHost ? window.location.origin : (_savedBase || 'https://devanshi-mansvi-software-5agh.onrender.com');
-  var DEFAULT_RENDER_URL = window.DEFAULT_RENDER_URL;
-  window.ERP_API_BASE = _isLocalHost ? window.location.origin : (window.ERP_API_BASE || DEFAULT_RENDER_URL);
+  localStorage.setItem('erp_cloud_api_base', CLOUD_URL);
+  window.DEFAULT_RENDER_URL = CLOUD_URL;
+  var DEFAULT_RENDER_URL = CLOUD_URL;
+  window.ERP_API_BASE = CLOUD_URL;
+  window.getCloudLicensingBase = function() { return CLOUD_URL; };
+  window.__DM_OFFLINE_MODE__ = false;
+
+  function _updateConnPill() {
+    var el = document.getElementById('dm_conn_pill');
+    if (!el) return;
+    var q = [];
+    try { q = JSON.parse(localStorage.getItem('dm_offline_sync_q') || '[]'); } catch(_qe) {}
+    if (window.__DM_OFFLINE_MODE__) {
+      el.innerHTML = '📡 ઓફલાઇન મોડ (લોકલ ચાલુ' + (q.length ? ' | સિંક બાકી: ' + q.length : '') + ')';
+      el.style.background = '#b45309';
+    } else {
+      el.innerHTML = '☁️ સેન્ટ્રલ સર્વર લાઈવ (સુરક્ષિત)';
+      el.style.background = '#047857';
+    }
+  }
+  window.dmUpdateConnPill = _updateConnPill;
+
+  window.dmFlushOfflineQueue = async function() {
+    if (!window.__DM_NATIVE_FETCH__) return;
+    try {
+      var h = await window.__DM_NATIVE_FETCH__(CLOUD_URL + '/health', { method: 'GET' });
+      if (!h || !h.ok) return;
+      window.__DM_OFFLINE_MODE__ = false;
+      var q = [];
+      try { q = JSON.parse(localStorage.getItem('dm_offline_sync_q') || '[]'); } catch(_qe) {}
+      if (q.length) {
+        var rem = [];
+        for (var i = 0; i < q.length; i++) {
+          try {
+            var r = await window.__DM_NATIVE_FETCH__(CLOUD_URL + q[i].path, {
+              method: q[i].method || 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: q[i].body
+            });
+            if (!r || r.status >= 500) rem.push(q[i]);
+          } catch(_e) { rem.push(q[i]); }
+        }
+        localStorage.setItem('dm_offline_sync_q', JSON.stringify(rem));
+      }
+      _updateConnPill();
+    } catch(_he) {}
+  };
+
   if (window.fetch && !window.__erpFetchWrapped) {
     window.__erpFetchWrapped = true;
     var _origFetch = window.fetch.bind(window);
+    window.__DM_NATIVE_FETCH__ = _origFetch;
     var _apiRx = /^\/(?:api|save-|delete-|register-store|store-setup|undo-|import-|reset-|master-|cloud-|upload-|carry-forward-|update-|approve-)/;
     window.fetch = function(input, init) {
+      var reqPath = '';
+      var isBackendCall = false;
       try {
-        var base = (window.ERP_API_BASE || localStorage.getItem('erp_cloud_api_base') || '').replace(/\/$/, '');
-        var isBackendCall = false;
+        var base = (window.__DM_OFFLINE_MODE__ && _isLocalHost) ? window.location.origin : CLOUD_URL;
         if (typeof input === 'string') {
-          if (base && _apiRx.test(input)) {
+          if (_apiRx.test(input)) {
+            reqPath = input;
             input = base + input;
             isBackendCall = true;
-          } else if (base && input.indexOf(base + '/') === 0) {
+          } else if (input.indexOf(CLOUD_URL + '/') === 0) {
+            reqPath = input.slice(CLOUD_URL.length);
+            if (window.__DM_OFFLINE_MODE__ && _isLocalHost) input = window.location.origin + reqPath;
+            isBackendCall = true;
+          } else if (_isLocalHost && input.indexOf(window.location.origin + '/') === 0 && _apiRx.test(input.slice(window.location.origin.length))) {
+            reqPath = input.slice(window.location.origin.length);
+            if (!window.__DM_OFFLINE_MODE__) input = CLOUD_URL + reqPath;
             isBackendCall = true;
           }
         }
@@ -50,8 +103,28 @@
           }
         }
       } catch(e) {}
-      return _origFetch(input, init);
+      var p = _origFetch(input, init);
+      if (isBackendCall && _isLocalHost && reqPath && !window.__DM_OFFLINE_MODE__ && reqPath !== '/health') {
+        return p.catch(function(netErr) {
+          window.__DM_OFFLINE_MODE__ = true;
+          try {
+            var m = String((init && init.method) || 'GET').toUpperCase();
+            if (m === 'POST' && init && typeof init.body === 'string' && /^\/api\/excel\/(?:entry|tally-sale|tally-purchase|eod|box\/create|setup-save)/.test(reqPath)) {
+              var q = JSON.parse(localStorage.getItem('dm_offline_sync_q') || '[]');
+              q.push({ path: reqPath, method: m, body: init.body });
+              localStorage.setItem('dm_offline_sync_q', JSON.stringify(q.slice(-100)));
+            }
+          } catch(_qe) {}
+          _updateConnPill();
+          return _origFetch(window.location.origin + reqPath, init);
+        });
+      }
+      return p;
     };
+  }
+  if (_isLocalHost) {
+    window.addEventListener('online', function() { window.dmFlushOfflineQueue(); });
+    setInterval(function() { if (window.__DM_OFFLINE_MODE__ || (localStorage.getItem('dm_offline_sync_q') || '[]').length > 2) window.dmFlushOfflineQueue(); }, 30000);
   }
 })();
 
@@ -338,49 +411,63 @@ async function doShopLogin() {
     }
 
     try {
-        // 1. Live Render Server Verification first (with 1 cold-start retry on network/502+)
-        var _cBase = (typeof window.getCloudLicensingBase === 'function') ? window.getCloudLicensingBase() : 'https://devanshi-mansvi-software-5agh.onrender.com';
+        // 1. Central Cloud Server Verification first (all shop data stays on server)
+        var _cBase = 'https://devanshi-mansvi-software-5agh.onrender.com';
         var _isLocal = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-        if (_isLocal && _cBase && _cBase !== apiBase) {
+        var resp = null;
+        var netFail = false;
+        var rawFetch = window.__DM_NATIVE_FETCH__ || window.fetch.bind(window);
+        for (var attempt = 0; attempt < 2; attempt++) {
             try {
-                var cr = await fetch(_cBase + '/api/shop-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal }) });
-                if (cr && cr.status !== 404 && cr.status !== 405) {
-                    var crj = null; try { crj = await cr.json(); } catch(ce) {}
-                    if (crj && crj.ok) { openSampleStore((crj.shop_id || sid).toUpperCase(), crj); return false; }
-                    if (cr.status === 401 || cr.status === 403) { alert('⚠️ ' + ((crj && (crj.error || crj.msg)) || 'Access denied')); if (passInput) passInput.focus(); return false; }
+                resp = await rawFetch(_cBase + '/api/shop-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
+                });
+                if (resp && resp.status >= 502 && attempt === 0) {
+                    await new Promise(function(res) { setTimeout(res, 2500); });
+                    continue;
                 }
-            } catch(ce) {}
+                break;
+            } catch (netErr) {
+                resp = null;
+                if (attempt === 0) await new Promise(function(res) { setTimeout(res, 2000); });
+                else netFail = true;
+            }
         }
-        if (apiBase) {
-            var resp = null;
-            for (var attempt = 0; attempt < 2; attempt++) {
+        if (resp && resp.status !== 405) {
+            var rj = null;
+            try { rj = await resp.json(); } catch(je) {}
+            if (rj && rj.ok) {
+                window.__DM_OFFLINE_MODE__ = false;
                 try {
-                    resp = await fetch(apiBase + '/api/shop-login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
-                    });
-                    if (resp && resp.status >= 502 && attempt === 0) {
-                        await new Promise(function(res) { setTimeout(res, 2500); });
-                        continue;
-                    }
-                    break;
-                } catch (netErr) {
-                    if (attempt === 0) await new Promise(function(res) { setTimeout(res, 2500); });
-                }
+                    var cacheList = JSON.parse(localStorage.getItem('dm_local_signups_v3') || '[]');
+                    var cacheSid = (rj.shop_id || sid).toUpperCase();
+                    var idx = cacheList.findIndex(function(x){ return (x.shop_id || '').toUpperCase() === cacheSid; });
+                    var rec = { shop_id: cacheSid, store_name: rj.store_name || cacheSid, owner_name: rj.owner_name || '', owner_user_id: rj.user_id || shopVal, password: passVal, store_mode: rj.store_mode || 'RETAIL_STANDALONE', license_status: 'ACTIVE', validity_to: rj.validity_to || '' };
+                    if (idx >= 0) cacheList[idx] = Object.assign({}, cacheList[idx], rec); else cacheList.push(rec);
+                    localStorage.setItem('dm_local_signups_v3', JSON.stringify(cacheList));
+                } catch(_ce) {}
+                openSampleStore((rj.shop_id || sid).toUpperCase(), rj);
+                return false;
+            } else if (rj && (rj.error || rj.msg)) {
+                alert('⚠️ ' + (rj.error || rj.msg));
+                if (passInput) passInput.focus();
+                return false;
             }
-            if (resp && resp.status !== 404 && resp.status !== 405) {
-                var rj = null;
-                try { rj = await resp.json(); } catch(je) {}
-                if (rj && rj.ok) {
-                    openSampleStore((rj.shop_id || sid).toUpperCase(), rj);
-                    return false;
-                } else if (rj && (rj.error || rj.msg)) {
-                    alert('⚠️ ' + (rj.error || rj.msg));
-                    if (passInput) passInput.focus();
-                    return false;
+        }
+        if (_isLocal && (netFail || !resp)) {
+            window.__DM_OFFLINE_MODE__ = true;
+            try {
+                var locR = await rawFetch(window.location.origin + '/api/shop-login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ shop_id: shopVal, password: passVal, user_role: roleVal })
+                });
+                if (locR) {
+                    var lrj = await locR.json().catch(function(){ return null; });
+                    if (lrj && lrj.ok) { openSampleStore((lrj.shop_id || sid).toUpperCase(), lrj); return false; }
                 }
-            }
+            } catch(_le) {}
         }
 
         // 2. Offline fallback for locally registered client stores (Owner + Partners)
@@ -803,7 +890,8 @@ function renderMasterTable(containerId, type, title) {
     items.forEach(function(item, idx) {
         html += '<tr><td>' + (idx + 1) + '</td><td><b>' + item + '</b></td><td style="text-align:center;">' +
             '<button type="button" onclick="editMasterItem(\'' + type + '\', ' + idx + ')" style="background:#0284c7; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer; font-size:11px; margin-right:4px;">✏️ એડિટ</button>' +
-            '<button type="button" onclick="deleteMasterItem(\'' + type + '\', ' + idx + ')" style="background:#dc2626; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer; font-size:11px;">🗑️ ડિલીટ</button>' +
+            '<span id="dm_conn_pill" style="padding:4px 9px;border-radius:12px;font-size:10.5px;font-weight:900;color:white;background:' + (window.__DM_OFFLINE_MODE__ ? '#b45309' : '#047857') + ';">' + (window.__DM_OFFLINE_MODE__ ? '📡 ઓફલાઇન મોડ (લોકલ ચાલુ)' : '☁️ સેન્ટ્રલ સર્વર લાઈવ (સુરક્ષિત)') + '</span>' +
+                    '<button type="button" onclick="deleteMasterItem(\'' + type + '\', ' + idx + ')" style="background:#dc2626; color:white; border:none; padding:3px 8px; border-radius:3px; cursor:pointer; font-size:11px;">🗑️ ડિલીટ</button>' +
             '</td></tr>';
     });
     html += '</tbody></table>';
@@ -5433,7 +5521,7 @@ document.addEventListener('submit', function(e) {
 <script id="v11_cash_desk_engine">
 (function() {
     var _isLoc = /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '');
-    var apiB = _isLoc ? window.location.origin : (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
+    var apiB = (window.__DM_OFFLINE_MODE__ && _isLoc) ? window.location.origin : (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
     fetch(apiB + '/api/version').then(function(r){ return r.json(); }).then(function(d){
         if (d && d.version) {
             document.querySelectorAll('.live-erp-version').forEach(function(el){ el.textContent = d.version; });
@@ -5526,10 +5614,10 @@ document.addEventListener('submit', function(e) {
     }
 
     function getApiBase() {
-        if (/^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '')) {
+        if (window.__DM_OFFLINE_MODE__ && /^(localhost|127\.0\.0\.1|192\.168\.|10\.|172\.)/i.test(window.location.hostname || '')) {
             return window.location.origin;
         }
-        return (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || '').replace(/\/+$/, '');
+        return (window.ERP_API_BASE || window.DEFAULT_RENDER_URL || 'https://devanshi-mansvi-software-5agh.onrender.com').replace(/\/+$/, '');
     }
 
     function getSid() {
