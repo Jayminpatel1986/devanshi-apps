@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
 <script id="erp_cloud_api_router_v2026">
 (function() {
-  window.__DM_CLIENT_VERSION__ = '18/12/2026.009';
+  window.__DM_CLIENT_VERSION__ = '21/12/2026.001';
   window.__APP_DOWNLOAD_URLS__ = {
     apk: 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_ERP.apk',
     sample_apk: '/Devanshi_Sample_ERP.apk',
@@ -1467,7 +1467,7 @@ if ('serviceWorker' in navigator) {
 <!-- ૩. અન્ય અસલ પેજ (Register Store, Store Setup, AI Commander, EOD Report, Mobile Scan) -->
 <div id="spa_aux_view" style="display:none; min-height:100vh; background:#0f2043; padding:10px;">
     <div style="max-width:1420px; margin:0 auto 8px auto; display:flex; justify-content:space-between; align-items:center; background:#0b1528; padding:6px 12px; border-radius:6px; border:1px solid #38bdf8;">
-        <span style="color:#fde047; font-weight:800; font-size:13px;">👑 દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર (<span class="live-erp-version">18/12/2026.009</span>)</span>
+        <span style="color:#fde047; font-weight:800; font-size:13px;">👑 દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર (<span class="live-erp-version">21/12/2026.001</span>)</span>
         <div id="spa_aux_nav_btns" style="display:flex; gap:8px;">
             <button type="button" onclick="if (sessionStorage.getItem('devanshi_session_active') === '1' && !localStorage.getItem('dm_pending_signup')) { navigateSpa(window.__LAST_ERP_URL__ || '/?sheet=GATEWAY'); } else if (!localStorage.getItem('dm_pending_signup')) { logoutToLoginScreen(); }" style="background:#0284c7; color:white; border:none; padding:5px 12px; border-radius:4px; font-weight:800; cursor:pointer; font-size:12px;">⬅️ મુખ્ય ERP ટર્મિનલ પર પાછા જાઓ</button>
             <button type="button" onclick="if (!localStorage.getItem('dm_pending_signup')) logoutToLoginScreen();" style="background:#dc2626; color:white; border:none; padding:5px 12px; border-radius:4px; font-weight:800; cursor:pointer; font-size:12px;">🚪 લૉગિન પેજ</button>
@@ -6106,8 +6106,8 @@ document.addEventListener('submit', function(e) {
         );
         if (isRetail) {
             tabs.push(['19_PURCHASE_GST', '🧾 19_PURCHASE_GST']);
-            tabs.push(['22_GST_INVOICE_PRINT', '🖨️ 22_GST_INVOICE']);
         }
+        tabs.push(['22_GST_INVOICE_PRINT', '🖨️ 22_GST_INVOICE']);
         tabs.push(['17_PNL_GST', '📈 17_P&L & GST']);
         if (role === 'OWNER' || role === 'PARTNER' || role === 'ACCOUNTANT') {
             tabs.push(['00_SETUP', '⚙️ 00_SETUP (માસ્ટર & ડ્રોપડાઉન)']);
@@ -6202,7 +6202,8 @@ document.addEventListener('submit', function(e) {
                    '<button type="button" onclick="window.emQuickGstPrint()" style="background:#b45309; color:white; border:none; padding:7px 11px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🖨️ GST બિલ</button>' +
                    '<button type="button" onclick="window.openDocVaultModal()" style="background:#0f766e; color:white; border:none; padding:7px 11px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">📁 KYC / DO અપલોડ</button>')
                 : ('<button type="button" onclick="window.openDocVaultModal()" style="background:linear-gradient(135deg,#0f766e,#0d9488); color:white; border:none; padding:7px 14px; border-radius:5px; font-weight:900; font-size:12px; cursor:pointer;">📁 ડોક્યુમેન્ટ / KYC ફોટો / આધાર-પાન / DO અપલોડ & વ્યૂ</button>' +
-                   '<button type="button" onclick="window.openFinDoModal()" style="background:linear-gradient(135deg,#0284c7,#1d4ed8); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">💳 ફાઇનાન્સ DO કોડ લુકઅપ / સેવ</button>');
+                   '<button type="button" onclick="window.openFinDoModal()" style="background:linear-gradient(135deg,#0284c7,#1d4ed8); color:white; border:none; padding:7px 12px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">💳 ફાઇનાન્સ DO કોડ લુકઅપ / સેવ</button>' +
+                   '<button type="button" onclick="window.emQuickGstPrint()" style="background:#b45309; color:white; border:none; padding:7px 11px; border-radius:5px; font-weight:900; font-size:11.5px; cursor:pointer;">🖨️ B2B GST બિલ</button>');
         }
 
         var boxBalanceSub = finOk
@@ -6221,7 +6222,7 @@ document.addEventListener('submit', function(e) {
             // Top Excel Header Banner
             '<div style="background:#0b1528; color:white; padding:10px 14px; border-radius:8px; border:2px solid #0284c7; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
                 '<div>' +
-                    '<div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 ' + cdEsc(sTitle) + ' — <span style="color:#38bdf8;">' + modeBadgeTxt + '</span> <span style="background:#16a34a; color:white; font-size:10px; padding:2px 7px; border-radius:10px; margin-left:6px; vertical-align:middle;">🆕 v' + cdEsc(window.__DM_CLIENT_VERSION__ || '18/12/2026.009') + '</span></div>' +
+                    '<div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 ' + cdEsc(sTitle) + ' — <span style="color:#38bdf8;">' + modeBadgeTxt + '</span> <span style="background:#16a34a; color:white; font-size:10px; padding:2px 7px; border-radius:10px; margin-left:6px; vertical-align:middle;">🆕 v' + cdEsc(window.__DM_CLIENT_VERSION__ || '21/12/2026.001') + '</span></div>' +
                     '<div style="font-size:11px; color:#cbd5e1;">ઓનર: <b>' + cdEsc(sOwner) + '</b> | ID: <b>' + cdEsc(sid) + '</b>' + boxBalanceSub + '</div>' +
                 '</div>' +
                 '<div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">' +
@@ -6361,7 +6362,7 @@ document.addEventListener('submit', function(e) {
                 return [cdEsc(x.date), '<b>'+cdEsc(x.company)+'</b>', '<button type="button" onclick="window.emAutoLoadDoCode(\''+cdEsc(x.do_code)+'\')" style="background:#e0f2fe; border:1px solid #0284c7; padding:2px 6px; border-radius:4px; font-weight:bold; cursor:pointer;">'+cdEsc(x.do_code)+'</button>', cdEsc(x.customer)+' '+cdEsc(x.phone), cdEsc(x.model)+'<div style="font-size:10px;color:#64748b;">'+cdEsc(x.imei)+'</div>', '<b>'+cdFmt(x.loan)+'</b>', cdFmt(x.emi), cdFmt(x.dp), cdEsc(x.status), '<button type="button" onclick="window.emMasterDel(\'FINANCE_DO\','+(x.id||0)+')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;">🗑️</button>'];
             }));
         } else if (_cdState.tab === '22_GST_INVOICE_PRINT') {
-            html += buildGstInvoiceHtml(_cdState.gstInv);
+            html += buildGstInvoiceHtml(_cdState.gstInv, W);
         } else if (_cdState.tab === '00_SETUP') {
             html += buildSetupMasterHtml(M, L);
         } else if (_cdState.tab === '21_DOCUMENT_VAULT') {
@@ -6388,8 +6389,10 @@ document.addEventListener('submit', function(e) {
         }).join('');
 
         var custDl = '<datalist id="em_cust_dl">' +
-            (M.customers || []).map(function(c){ return '<option value="' + cdEsc(c.name) + '">[' + cdEsc(c.code) + '] ' + cdEsc(c.mobile) + ' ' + cdEsc(c.village) + '</option>'; }).join('') +
+            (M.customers || []).map(function(c){ return '<option value="' + cdEsc(c.name) + '">[' + cdEsc(c.code) + '] ' + (c.firm_name ? cdEsc(c.firm_name) + ' | ' : '') + cdEsc(c.mobile) + (c.gstin ? ' [GST:' + cdEsc(c.gstin) + ']' : '') + '</option>'; }).join('') +
             '</datalist>';
+        var gstFirmOpts = '<option value="">-- 🧾 સેવ કરેલ GST ફર્મ પસંદ કરો (' + (M.gst_firms || []).length + ') --</option>' +
+            (M.gst_firms || []).map(function(c){ return '<option value="' + cdEsc(c.gstin) + '">' + cdEsc(c.firm_name || c.name) + ' (' + cdEsc(c.gstin) + ')</option>'; }).join('');
         var vendDl = '<datalist id="em_vendor_dl">' +
             (M.vendors || []).map(function(v){ return '<option value="' + cdEsc(v) + '">🏢 વેપારી</option>'; }).join('') +
             '</datalist>';
@@ -6401,7 +6404,7 @@ document.addEventListener('submit', function(e) {
         var imeiDl = '<datalist id="em_imei_dl">' + (M.in_stock || []).map(function(s){ return '<option value="' + cdEsc(s.imei) + '">' + cdEsc(s.model) + ' (' + cdFmt(s.mop || s.dp) + ')</option>'; }).join('') + '</datalist>';
 
         var custPickOpts = '<option value="">-- 👤 ગ્રાહક પસંદ --</option>' +
-            (M.customers || []).map(function(c){ return '<option value="' + cdEsc(c.name) + '">👤 ' + cdEsc(c.name) + (c.mobile ? ' (' + cdEsc(c.mobile) + ')' : '') + '</option>'; }).join('');
+            (M.customers || []).map(function(c){ return '<option value="' + cdEsc(c.name) + '">👤 ' + cdEsc(c.firm_name && c.firm_name !== c.name ? (c.firm_name + ' / ' + c.name) : c.name) + (c.gstin ? ' [' + cdEsc(c.gstin) + ']' : (c.mobile ? ' (' + cdEsc(c.mobile) + ')' : '')) + '</option>'; }).join('');
         var vendorPickOpts = '<option value="">-- 🏢 વેપારી પસંદ --</option>' +
             (M.vendors || []).map(function(v){ return '<option value="' + cdEsc(v) + '">🏢 ' + cdEsc(v) + '</option>'; }).join('');
         var expPickOpts = '<option value="">-- ☕ ખર્ચ પ્રકાર પસંદ --</option>' +
@@ -6516,10 +6519,14 @@ document.addEventListener('submit', function(e) {
             ['JAMA', '✅ ઉઘરાણી જમા', '#047857'],
             ['BAKI', '📝 બાકી', '#9a3412'],
             ['RETAIL_PURCHASE', '📦 ખરીદી', '#5b21b6'],
+            ['BB_BUY', '📲 BB ખરીદી', '#991b1b'],
+            ['BB_SELL', '💰 BB વેચાણ', '#166534'],
+            ['VENDOR_PAY', '💸 વેપારી પેમેન્ટ', '#7c2d12'],
             ['ACC_TX', '🎧 એક્સેસરીઝ', '#0284c7'],
             ['RECH_TX', '📶 રિચાર્જ', '#7c3aed'],
             ['DIGITAL_SETTLED', '💳 કાર્ડ/કેશબેક', '#0f766e'],
-            ['BANK_DEP5', '🏦 બેંક', '#334155']
+            ['BANK_DEP5', '🏦 બેંક', '#334155'],
+            ['TRANSFER', '🔁 ગલ્લા ટ્રાન્સફર', '#4338ca']
         ] : [
             ['EXPENSE', '☕ ખર્ચ (Kharch)', '#dc2626'],
             ['JAMA', '✅ ઉઘરાણી જમા', '#047857'],
@@ -6767,9 +6774,23 @@ document.addEventListener('submit', function(e) {
                             '<label style="font-size:10px;font-weight:800;color:#0369a1;">🏦 બેંક ખાતું: <select id="em_bank_pick" onchange="if(this.value)document.getElementById(\'em_acc\').value=this.value;" style="width:240px;padding:4px;border:1.5px solid #0284c7;border-radius:4px;font-weight:bold;">' + bankOpts + '</select> <button type="button" onclick="window.emQuickAddMaster(\'BANK\')" style="background:#0284c7;color:white;border:none;padding:3px 7px;border-radius:4px;font-weight:bold;cursor:pointer;">➕ નવી બેંક</button></label>' +
                         '</div>' +
 
+                        '<div id="em_dyn_b2b_gst" style="display:none;background:#fefce8;border:1.5px solid #eab308;padding:7px;border-radius:6px;margin-bottom:6px;">' +
+                            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:5px;">' +
+                                '<b style="font-size:11px;color:#854d0e;">🧾 ગ્રાહક B2B GSTIN & ફર્મ વિગત (૧૫-અંક GST સર્ચ & પસંદ):</b>' +
+                                '<select id="em_gst_pick" onchange="window.emPickSavedGstFirm(\'em\', this.value)" style="max-width:280px;padding:3px 6px;border:1px solid #ca8a04;border-radius:4px;font-size:11px;font-weight:bold;">' + gstFirmOpts + '</select>' +
+                            '</div>' +
+                            '<div class="dm-qe-flex" style="margin-bottom:4px;">' +
+                                '<div class="dm-qe-f"><label style="font-size:10px;font-weight:800;">૧૫-અંક ગ્રાહક GSTIN:</label><div style="display:flex;gap:3px;"><input type="text" id="em_cust_gstin" maxlength="15" placeholder="24ABCDE1234F1Z5" style="flex:1;min-width:0;padding:5px;border:1.5px solid #ca8a04;border-radius:4px;font-weight:800;text-transform:uppercase;"><button type="button" onclick="window.emLookupCustomerGstin(\'em\')" style="background:#b45309;color:white;border:none;padding:4px 9px;border-radius:4px;font-weight:900;cursor:pointer;">🔍 સર્ચ</button></div></div>' +
+                                '<div class="dm-qe-f wide"><label style="font-size:10px;font-weight:800;">ફર્મ / કંપનીનું નામ:</label><input type="text" id="em_firm_name" placeholder="ફર્મનું નામ (B2B Bill)" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;"></div>' +
+                                '<div class="dm-qe-f wide"><label style="font-size:10px;font-weight:800;">ગ્રાહક પૂરું સરનામું:</label><input type="text" id="em_cust_addr" placeholder="દુકાન/ઓફિસ સરનામું & રાજ્ય" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                            '</div>' +
+                            '<div id="em_gst_matches" style="font-size:11px;font-weight:700;color:#92400e;"></div>' +
+                        '</div>' +
+
                         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">' +
-                            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
                                 '<button type="button" id="em_adv_toggle_btn" onclick="window.emToggleAdvPanels()" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer;">⚙️ + વધુ વિગત (MOP/Gift/Split/વાયદો)</button>' +
+                                '<button type="button" id="em_b2b_toggle_btn" onclick="window.emToggleB2bGstPanel()" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:5px 10px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer;">🧾 + B2B ગ્રાહક GSTIN</button>' +
                                 '<span id="em_imei_status" style="font-size:11px;font-weight:bold;color:#0369a1;"></span>' +
                                 (_cdState.lastSavedReceipt ? '<button type="button" id="dm_last_receipt_wa_btn" onclick="window.emSendWaLastReceipt()" style="background:#dcfce7;color:#166534;border:1px solid #22c55e;padding:4px 9px;border-radius:12px;font-size:11px;font-weight:900;cursor:pointer;">📲 છેલ્લી એન્ટ્રીની WhatsApp રસીદ મોકલો</button>' : '') +
                             '</div>' +
@@ -7154,8 +7175,10 @@ document.addEventListener('submit', function(e) {
             var role = getCanonicalRole();
             var isOwner = (role === 'OWNER');
             var gOp = M.galla_openings || {};
+            var cs = (_cdState.wsData && _cdState.wsData.custom_settings) || {};
             var custRows = (M.customers || []).map(function(c) {
-                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;font-weight:bold;">' + cdEsc(c.code) + '</td><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(c.name) + '</td><td style="padding:4px;">' + cdEsc(c.mobile) + '</td><td style="padding:4px;">' + cdEsc(c.village) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditCust(' + (c.id||0) + ',\'' + cdEsc(c.name) + '\',\'' + cdEsc(c.mobile) + '\',\'' + cdEsc(c.village) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'CUSTOMER\',' + (c.id||0) + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
+                var gstTag = c.gstin ? ('<div style="font-size:10px;color:#b45309;font-weight:800;">🧾 ' + cdEsc(c.gstin) + (c.firm_name ? ' | ' + cdEsc(c.firm_name) : '') + '</div>') : '';
+                return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;font-weight:bold;">' + cdEsc(c.code) + '</td><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(c.name) + gstTag + '</td><td style="padding:4px;">' + cdEsc(c.mobile) + '</td><td style="padding:4px;">' + cdEsc(c.address || c.village) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditCust(' + (c.id||0) + ',\'' + cdEsc(c.name) + '\',\'' + cdEsc(c.mobile) + '\',\'' + cdEsc(c.village) + '\',\'' + cdEsc(c.gstin||'') + '\',\'' + cdEsc(c.firm_name||'') + '\',\'' + cdEsc(c.address||'') + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'CUSTOMER\',' + (c.id||0) + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
             }).join('') || '<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">કોઈ ગ્રાહક નથી</td></tr>';
             var vendRows = (M.vendor_rows || []).map(function(v) {
                 return '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:4px;text-align:left;font-weight:800;">' + cdEsc(v.name) + '</td><td style="padding:4px;">' + cdEsc(v.category) + '</td><td style="padding:4px;white-space:nowrap;"><button type="button" onclick="window.emEditSimple(\'VENDOR\',' + v.id + ',\'' + cdEsc(v.name) + '\')" style="background:#e0f2fe;color:#0369a1;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">✏️</button> <button type="button" onclick="window.emMasterDel(\'VENDOR\',' + v.id + ')" style="background:#fee2e2;color:#dc2626;border:none;padding:2px 6px;border-radius:3px;cursor:pointer;">🗑️</button></td></tr>';
@@ -7202,9 +7225,28 @@ document.addEventListener('submit', function(e) {
                     '</div>' +
                 '</div>') : '';
 
+            var gstApiCardHtml = isOwner ? ('<div style="background:white; border:2px solid #b45309; border-radius:8px; padding:12px;">' +
+                    '<div style="font-weight:900; color:#92400e; font-size:14px; margin-bottom:6px;">🧾 દુકાન GSTIN & ઓનલાઇન GSTIN સર્ચ API સેટિંગ (પાછળથી API Key નાખવાની વ્યવસ્થા)</div>' +
+                    '<div style="font-size:11px; color:#78350f; margin-bottom:8px;">💡 જ્યાં સુધી API Key ન નાખો ત્યાં સુધી <b>લોકલ GST માસ્ટર</b> અને રાજ્ય ઓળખ (24 = ગુજરાત વગેરે) ચાલુ જ રહેશે. પાછળથી અહીં API Key પેસ્ટ કરતાં જ નવા GSTIN નું નામ-સરનામું ઓટો-સર્ચ ચાલુ થઈ જશે.</div>' +
+                    '<div class="dm-repair-grid" style="display:grid; grid-template-columns:1fr 1.2fr 0.9fr 1fr 1.1fr auto; gap:7px; align-items:end;">' +
+                        '<div><label style="font-size:10.5px;font-weight:800;">દુકાનનો GSTIN (Seller):</label><input type="text" id="su_seller_gstin" maxlength="15" value="' + cdEsc(cs.seller_gstin || '') + '" placeholder="24XXXXX0000X1Z5" style="width:100%;padding:6px;border:1.5px solid #d97706;border-radius:4px;font-weight:bold;text-transform:uppercase;"></div>' +
+                        '<div><label style="font-size:10.5px;font-weight:800;">દુકાનનું સરનામું (બિલ પર):</label><input type="text" id="su_store_addr" value="' + cdEsc(cs.store_address || '') + '" placeholder="બેચરાજી, જિ. મહેસાણા" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                        '<div><label style="font-size:10.5px;font-weight:800;">GST API Provider:</label><select id="su_gst_prov" style="width:100%;padding:6px;border:1px solid #d97706;border-radius:4px;font-weight:bold;">' +
+                            '<option value="NONE"' + ((cs.gst_api_provider || 'NONE') === 'NONE' ? ' selected' : '') + '>લોકલ GST માસ્ટર માત્ર (API વગર)</option>' +
+                            '<option value="GSTINCHECK"' + (cs.gst_api_provider === 'GSTINCHECK' ? ' selected' : '') + '>GSTINCheck API</option>' +
+                            '<option value="APPYFLOW"' + (cs.gst_api_provider === 'APPYFLOW' ? ' selected' : '') + '>AppyFlow GST API</option>' +
+                            '<option value="CUSTOM"' + (cs.gst_api_provider === 'CUSTOM' ? ' selected' : '') + '>Custom GST API URL</option>' +
+                        '</select></div>' +
+                        '<div><label style="font-size:10.5px;font-weight:800;">GST API Key ' + (cs.gst_api_key_set ? '<span style="color:#15803d;">(✔ સેવ: ' + cdEsc(cs.gst_api_key_masked) + ')</span>' : '(વૈકલ્પિક)') + ':</label><input type="password" id="su_gst_key" placeholder="' + (cs.gst_api_key_set ? 'નવી Key બદલવા લખો...' : 'પાછળથી Key અહીં નાખો') + '" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                        '<div><label style="font-size:10.5px;font-weight:800;">Custom URL (જો Custom હોય):</label><input type="text" id="su_gst_url" value="' + cdEsc(cs.gst_api_url || '') + '" placeholder="https://.../check?gst={gstin}&key={key}" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                        '<button type="button" onclick="window.emSaveGstApiSettings()" style="background:#b45309;color:white;border:none;padding:8px 12px;border-radius:5px;font-weight:900;cursor:pointer;">💾 GST સેટિંગ</button>' +
+                    '</div>' +
+                '</div>') : '';
+
             return '<div style="display:flex; flex-direction:column; gap:12px;">' +
                 openingsCardHtml +
                 staffLoginCardHtml +
+                gstApiCardHtml +
                 '<div class="dm-repair-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
                     '<div style="background:white; border:1.5px solid #0284c7; border-radius:8px; padding:10px; min-width:0;">' +
                         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b style="color:#0369a1;">👤 ગ્રાહક & પાર્ટી માસ્ટર (' + (M.customers||[]).length + ')</b><button type="button" onclick="window.emQuickAddMaster(\'CUSTOMER\')" style="background:#0284c7;color:white;border:none;padding:4px 10px;border-radius:4px;font-weight:800;cursor:pointer;">➕ નવો ગ્રાહક</button></div>' +
@@ -7242,36 +7284,78 @@ document.addEventListener('submit', function(e) {
             '</div>';
         }
 
-        function buildGstInvoiceHtml(G) {
+        function buildGstInvoiceHtml(G, W) {
+        var M = (W && W.masters) || {};
+        var recentBilled = ((W && W.entries) || []).filter(function(e){ return e.bill_no; }).slice(0, 12);
+        var quickBillBtns = recentBilled.map(function(e){
+            return '<button type="button" onclick="window.emOpenGstBill(\'' + cdEsc(e.bill_no) + '\')" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:4px 9px;border-radius:5px;font-size:11px;font-weight:800;cursor:pointer;">#' + cdEsc(e.bill_no) + ' — ' + cdEsc(e.account_name || '-') + ' (' + cdFmt(e.abs_amount) + ')</button>';
+        }).join('');
         if (!G || !G.ok) {
             return '<div style="background:white; border:2px solid #cbd5e1; border-radius:8px; padding:18px; text-align:center;">' +
-                '<div style="font-weight:900; font-size:14px; margin-bottom:8px;">🖨️ 22_GST_INVOICE_PRINT — બિલ નંબર નાખીને GST ટેક્સ ઇનવોઇસ પ્રિન્ટ કરો</div>' +
-                '<input type="text" id="em_gst_bno" placeholder="બિલ નંબર લખો (દા.ત. INV-101)..." style="width:260px; padding:7px; border:2px solid #0284c7; border-radius:5px; font-weight:bold;"> ' +
+                '<div style="font-weight:900; font-size:14px; margin-bottom:8px;">🖨️ 22_GST_INVOICE_PRINT — B2B / B2C GST ટેક્સ ઇનવોઇસ પ્રિન્ટ (રીટેલ & ફ્રેન્ચાઈઝી)</div>' +
+                '<input type="text" id="em_gst_bno" placeholder="બિલ નંબર લખો (દા.ત. INV-101)..." style="width:260px; max-width:90%; padding:7px; border:2px solid #0284c7; border-radius:5px; font-weight:bold;"> ' +
                 '<button type="button" onclick="window.emOpenGstBill((document.getElementById(\'em_gst_bno\')||{}).value)" style="background:#15803d; color:white; border:none; padding:8px 16px; border-radius:5px; font-weight:900; cursor:pointer;">🧾 બિલ ખોલો</button>' +
+                (quickBillBtns ? ('<div style="margin-top:12px;"><div style="font-size:11.5px;font-weight:800;color:#475569;margin-bottom:6px;">તાજેતરના બિલ (૧ ક્લિકે ખોલો):</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">' + quickBillBtns + '</div></div>') : '') +
             '</div>';
         }
         var st = G.store || {}; var inv = G.invoice || {}; var tot = G.totals || {};
+        var isIgst = !!(tot.is_igst || inv.is_igst);
+        var gstFirmOptsGi = '<option value="">-- સેવ GST ફર્મ પસંદ --</option>' +
+            (M.gst_firms || []).map(function(c){ return '<option value="' + cdEsc(c.gstin) + '">' + cdEsc(c.firm_name || c.name) + ' (' + cdEsc(c.gstin) + ')</option>'; }).join('');
         var itemRows = (G.items || []).map(function(it) {
-            return '<tr><td style="padding:6px;border:1px solid #94a3b8;">' + it.sr + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:left;font-weight:bold;">' + cdEsc(it.model) + '</td><td style="padding:6px;border:1px solid #94a3b8;">' + cdEsc(it.hsn) + '</td><td style="padding:6px;border:1px solid #94a3b8;">' + cdEsc(it.imei) + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.taxable) + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.cgst) + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.sgst) + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:right;font-weight:900;">' + cdFmt(it.total) + '</td></tr>';
+            var taxCols = isIgst
+                ? ('<td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.igst || 0) + '</td>')
+                : ('<td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.cgst) + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.sgst) + '</td>');
+            return '<tr><td style="padding:6px;border:1px solid #94a3b8;">' + it.sr + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:left;font-weight:bold;">' + cdEsc(it.model) + '</td><td style="padding:6px;border:1px solid #94a3b8;">' + cdEsc(it.hsn) + '</td><td style="padding:6px;border:1px solid #94a3b8;">' + cdEsc(it.imei) + '</td><td style="padding:6px;border:1px solid #94a3b8;text-align:right;">' + cdFmt(it.taxable) + '</td>' + taxCols + '<td style="padding:6px;border:1px solid #94a3b8;text-align:right;font-weight:900;">' + cdFmt(it.total) + '</td></tr>';
         }).join('');
         var finNote = inv.do_ref_no ? ('Finance: ' + cdEsc(inv.financer_name) + ' | DO: ' + cdEsc(inv.do_ref_no) + ' | Loan: ' + cdFmt(inv.loan_amt) + ' | EMI: ' + cdFmt(inv.emi_amt)) : ('Salesman: ' + cdEsc(inv.salesman));
+        var taxHdrs = isIgst
+            ? '<th style="padding:6px;border:1px solid #94a3b8;">IGST 18%</th>'
+            : '<th style="padding:6px;border:1px solid #94a3b8;">CGST 9%</th><th style="padding:6px;border:1px solid #94a3b8;">SGST 9%</th>';
+        var taxTotStr = isIgst
+            ? ('IGST: <b>' + cdFmt(tot.igst || 0) + '</b>')
+            : ('CGST: <b>' + cdFmt(tot.cgst) + '</b> | SGST: <b>' + cdFmt(tot.sgst) + '</b>');
         return '<div style="background:white; max-width:860px; margin:0 auto; border:2px solid #0f2043; border-radius:8px; padding:18px;">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+            '<div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
                 '<button type="button" onclick="window.cdSwitchTab(\'1_DAILY_CASH_BOX\')" style="background:#334155; color:white; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;">⬅️ કેશ બોક્સ પર પાછા</button>' +
-                '<button type="button" onclick="window.print()" style="background:#15803d; color:white; border:none; padding:7px 16px; border-radius:5px; font-weight:900; cursor:pointer;">🖨️ પ્રિન્ટ / PDF સેવ કરો</button>' +
+                '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                    '<button type="button" onclick="var p=document.getElementById(\'gi_edit_panel\');if(p)p.style.display=(p.style.display===\'none\'?\'block\':\'none\');" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:6px 12px; border-radius:5px; font-weight:900; cursor:pointer;">🧾 ગ્રાહક B2B GSTIN ઉમેરો/બદલો</button>' +
+                    '<button type="button" onclick="window.print()" style="background:#15803d; color:white; border:none; padding:7px 16px; border-radius:5px; font-weight:900; cursor:pointer;">🖨️ પ્રિન્ટ / PDF સેવ કરો</button>' +
+                '</div>' +
+            '</div>' +
+            '<div id="gi_edit_panel" class="no-print" style="display:none; background:#fefce8; border:1.5px solid #ca8a04; border-radius:6px; padding:10px; margin-bottom:10px;">' +
+                '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;"><b style="font-size:12px;color:#854d0e;">🔍 બિલ #' + cdEsc(inv.bill_no) + ' પર ગ્રાહક B2B GSTIN લિંક કરો</b><select id="gi_gst_pick" onchange="window.emPickSavedGstFirm(\'gi\', this.value)" style="max-width:260px;padding:4px;border:1px solid #ca8a04;border-radius:4px;font-size:11px;">' + gstFirmOptsGi + '</select></div>' +
+                '<div style="display:grid; grid-template-columns:1.2fr 1fr 1fr 1.2fr auto; gap:6px; align-items:end;">' +
+                    '<div><label style="font-size:10px;font-weight:800;">૧૫-અંક GSTIN:</label><div style="display:flex;gap:3px;"><input type="text" id="gi_cust_gstin" maxlength="15" value="' + cdEsc(inv.cust_gstin || '') + '" placeholder="24ABCDE1234F1Z5" style="flex:1;min-width:0;padding:5px;border:1.5px solid #ca8a04;border-radius:4px;font-weight:800;text-transform:uppercase;"><button type="button" onclick="window.emLookupCustomerGstin(\'gi\')" style="background:#b45309;color:white;border:none;padding:5px 8px;border-radius:4px;font-weight:900;cursor:pointer;">🔍</button></div></div>' +
+                    '<div><label style="font-size:10px;font-weight:800;">ફર્મનું નામ:</label><input type="text" id="gi_firm_name" value="' + cdEsc(inv.firm_name || '') + '" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;"></div>' +
+                    '<div><label style="font-size:10px;font-weight:800;">ગ્રાહક નામ:</label><input type="text" id="gi_cust_name" value="' + cdEsc(inv.customer_name || '') + '" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                    '<div><label style="font-size:10px;font-weight:800;">સરનામું:</label><input type="text" id="gi_cust_addr" value="' + cdEsc(inv.address || '') + '" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"><input type="hidden" id="gi_cust_phone" value="' + cdEsc(inv.phone || '') + '"></div>' +
+                    '<button type="button" onclick="window.emUpdateBillBuyerGst(\'' + cdEsc(inv.bill_no) + '\')" style="background:#15803d;color:white;border:none;padding:7px 12px;border-radius:5px;font-weight:900;cursor:pointer;">💾 સેવ</button>' +
+                '</div>' +
+                '<div id="gi_gst_matches" style="font-size:11px;font-weight:700;margin-top:4px;color:#92400e;"></div>' +
             '</div>' +
             '<div style="text-align:center; border-bottom:2px solid #0f2043; padding-bottom:8px; margin-bottom:10px;">' +
-                '<div style="font-size:18px; font-weight:900; color:#0f2043;">TAX INVOICE — ' + cdEsc(st.store_name) + '</div>' +
-                '<div style="font-size:12px;">' + cdEsc(st.address) + ' | મોબાઈલ: ' + cdEsc(st.mobile) + ' | GSTIN: ' + cdEsc(st.gstin) + '</div>' +
+                '<div style="font-size:18px; font-weight:900; color:#0f2043;">' + (inv.cust_gstin ? 'B2B TAX INVOICE' : 'TAX INVOICE (B2C)') + ' — ' + cdEsc(st.store_name) + '</div>' +
+                '<div style="font-size:12px;">' + cdEsc(st.address) + ' | મોબાઈલ: ' + cdEsc(st.mobile) + ' | Seller GSTIN: <b>' + cdEsc(st.gstin) + '</b></div>' +
             '</div>' +
-            '<div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:10px;">' +
-                '<div><b>ગ્રાહક:</b> ' + cdEsc(inv.customer_name) + '<br><b>મોબાઈલ / સરનામું:</b> ' + cdEsc(inv.phone) + ' ' + cdEsc(inv.address) + '</div>' +
-                '<div style="text-align:right;"><b>ઇનવોઇસ નં:</b> ' + cdEsc(inv.bill_no) + '<br><b>તારીખ:</b> ' + cdEsc(inv.bill_date) + '</div>' +
+            '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:12.5px; margin-bottom:10px; background:#f8fafc; padding:8px 10px; border:1px solid #cbd5e1; border-radius:4px;">' +
+                '<div>' +
+                    (inv.firm_name ? ('<b>ફર્મ / કંપની:</b> ' + cdEsc(inv.firm_name) + '<br>') : '') +
+                    '<b>ગ્રાહક:</b> ' + cdEsc(inv.customer_name) + '<br>' +
+                    '<b>ગ્રાહક GSTIN:</b> <span style="font-weight:900;color:' + (inv.cust_gstin ? '#0f766e' : '#64748b') + ';">' + cdEsc(inv.cust_gstin || 'Unregistered (B2C)') + '</span><br>' +
+                    '<b>મોબાઈલ & સરનામું:</b> ' + cdEsc(inv.phone) + ' ' + cdEsc(inv.address) +
+                '</div>' +
+                '<div style="text-align:right;">' +
+                    '<b>ઇનવોઇસ નં:</b> ' + cdEsc(inv.bill_no) + '<br>' +
+                    '<b>તારીખ:</b> ' + cdEsc(inv.bill_date) + '<br>' +
+                    '<b>Place of Supply:</b> ' + cdEsc(inv.buyer_state || '') + '<br>' +
+                    '<b>ટેક્સ પ્રકાર:</b> ' + (isIgst ? 'IGST (આંતર-રાજ્ય)' : 'CGST + SGST (રાજ્ય અંદર)') +
+                '</div>' +
             '</div>' +
-            '<div class="dm-table-wrap" style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px;"><thead><tr style="background:#e2e8f0;"><th style="padding:6px;border:1px solid #94a3b8;">#</th><th style="padding:6px;border:1px solid #94a3b8;text-align:left;">મોડેલ / આઇટમ</th><th style="padding:6px;border:1px solid #94a3b8;">HSN</th><th style="padding:6px;border:1px solid #94a3b8;">IMEI / Serial</th><th style="padding:6px;border:1px solid #94a3b8;">Taxable</th><th style="padding:6px;border:1px solid #94a3b8;">CGST 9%</th><th style="padding:6px;border:1px solid #94a3b8;">SGST 9%</th><th style="padding:6px;border:1px solid #94a3b8;">કુલ રકમ</th></tr></thead><tbody>' + itemRows + '</tbody></table></div>' +
-            '<div style="display:flex; justify-content:space-between; margin-top:12px; font-size:12.5px; background:#f8fafc; padding:10px; border:1px solid #cbd5e1;">' +
+            '<div class="dm-table-wrap" style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:12px;"><thead><tr style="background:#e2e8f0;"><th style="padding:6px;border:1px solid #94a3b8;">#</th><th style="padding:6px;border:1px solid #94a3b8;text-align:left;">મોડેલ / આઇટમ</th><th style="padding:6px;border:1px solid #94a3b8;">HSN</th><th style="padding:6px;border:1px solid #94a3b8;">IMEI / Serial</th><th style="padding:6px;border:1px solid #94a3b8;">Taxable</th>' + taxHdrs + '<th style="padding:6px;border:1px solid #94a3b8;">કુલ રકમ</th></tr></thead><tbody>' + itemRows + '</tbody></table></div>' +
+            '<div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px; font-size:12.5px; background:#f8fafc; padding:10px; border:1px solid #cbd5e1;">' +
                 '<div><b>નોંધ:</b> ' + finNote + '</div>' +
-                '<div style="text-align:right;">Taxable: <b>' + cdFmt(tot.taxable) + '</b> | CGST: <b>' + cdFmt(tot.cgst) + '</b> | SGST: <b>' + cdFmt(tot.sgst) + '</b><br><span style="font-size:15px; font-weight:900; color:#15803d;">GRAND TOTAL: ' + cdFmt(tot.grand_total) + '</span></div>' +
+                '<div style="text-align:right;">Taxable: <b>' + cdFmt(tot.taxable) + '</b> | ' + taxTotStr + '<br><span style="font-size:15px; font-weight:900; color:#15803d;">GRAND TOTAL: ' + cdFmt(tot.grand_total) + '</span></div>' +
             '</div>' +
         '</div>';
     }
@@ -7352,6 +7436,12 @@ document.addEventListener('submit', function(e) {
                         '<div><label style="font-size:10.5px; font-weight:800;">સેલ્સમેન:</label><input type="text" id="ts_sm" list="em_staff_dl" placeholder="સેલ્સમેન" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
                         '<div><label style="font-size:10.5px; font-weight:800; color:#1d4ed8;">DO કોડ (ફાઇનાન્સ હોય તો):</label><div style="display:flex;gap:3px;"><input type="text" id="ts_do_code" placeholder="DO Code" style="flex:1;padding:6px;border:1.5px solid #2563eb;border-radius:4px;"><button type="button" onclick="window.emTallyDoLookup()" style="background:#1d4ed8;color:white;border:none;padding:5px 8px;border-radius:4px;font-weight:800;cursor:pointer;">⚡</button></div></div>' +
                     '</div>' +
+                    '<div style="display:grid; grid-template-columns:1fr 1.1fr 1fr 1.3fr; gap:6px; margin-bottom:8px; background:#fefce8; border:1px solid #eab308; padding:7px; border-radius:6px;">' +
+                        '<div><label style="font-size:10px; font-weight:800; color:#92400e;">🧾 સેવ GST ફર્મ પસંદ:</label><select id="ts_gst_pick" onchange="window.emPickSavedGstFirm(\'ts\', this.value)" style="width:100%;padding:5px;border:1px solid #ca8a04;border-radius:4px;font-size:11px;font-weight:bold;">' + (function(){ return '<option value="">-- B2B GST પાર્ટી --</option>' + (M.gst_firms || []).map(function(c){ return '<option value="' + cdEsc(c.gstin) + '">' + cdEsc(c.firm_name || c.name) + ' (' + cdEsc(c.gstin) + ')</option>'; }).join(''); })() + '</select></div>' +
+                        '<div><label style="font-size:10px; font-weight:800; color:#92400e;">ગ્રાહક B2B GSTIN (૧૫-અંક):</label><div style="display:flex;gap:3px;"><input type="text" id="ts_cust_gstin" maxlength="15" placeholder="24ABCDE1234F1Z5" style="flex:1;min-width:0;padding:5px;border:1.5px solid #ca8a04;border-radius:4px;font-weight:800;text-transform:uppercase;"><button type="button" onclick="window.emLookupCustomerGstin(\'ts\')" style="background:#b45309;color:white;border:none;padding:4px 9px;border-radius:4px;font-weight:900;cursor:pointer;">🔍</button></div></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">ફર્મ / કંપનીનું નામ:</label><input type="text" id="ts_firm_name" placeholder="B2B ફર્મ નામ" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;font-weight:bold;"></div>' +
+                        '<div><label style="font-size:10px; font-weight:800;">ગ્રાહક સરનામું (બિલ પર):</label><input type="text" id="ts_cust_addr" placeholder="દુકાન/ઓફિસ સરનામું" style="width:100%;padding:5px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
+                    '</div><div id="ts_gst_matches" style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:5px;"></div>' +
                     '<div style="display:grid; grid-template-columns:1.5fr 1.2fr 0.7fr 0.6fr auto; gap:6px; align-items:end; background:#f0fdf4; border:1.5px solid #16a34a; padding:8px; border-radius:6px; margin-bottom:8px;">' +
                         '<div><label style="font-size:10.5px; font-weight:800; color:#166534;">🔫 IMEI સ્કેન કરો (Enter / Space થી ઘણા IMEI ઉમેરો):</label><input type="text" id="ts_scan_imei" onkeydown="if(event.key===\'Enter\'){event.preventDefault();window.emScanAddImei();}" placeholder="15-અંક IMEI સ્કેન કરો..." style="width:100%;padding:7px;border:2px solid #16a34a;border-radius:4px;font-weight:900;"></div>' +
                         '<div><label style="font-size:10.5px; font-weight:800;">મોડેલ નામ:</label><input type="text" id="ts_add_mod" placeholder="સ્ટોકમાંથી ઓટો ભરાશે..." style="width:100%;padding:7px;border:1px solid #94a3b8;border-radius:4px;"></div>' +
@@ -7513,6 +7603,26 @@ document.addEventListener('submit', function(e) {
                     '</div>' +
                     '<div id="dm_smart_eod_body" style="font-size:12.5px; color:#0f172a;">⏳ EOD રિપોર્ટ લોડ થઈ રહ્યો છે...</div>' +
                 '</div>' +
+            '</div>' +
+
+            // MODAL 7: CUSTOMER & B2B GSTIN ADD / EDIT MODAL
+            '<div id="em_cust_b2b_modal" class="modal-bg" style="display:none; z-index:99995;">' +
+                '<div style="width:95%; max-width:540px; max-height:90dvh; overflow-y:auto; background:white; border:2.5px solid #0284c7; border-radius:12px; padding:16px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e0f2fe; padding-bottom:8px; margin-bottom:10px;">' +
+                        '<b id="cm_modal_title" style="font-size:14.5px; color:#0369a1;">👤 ગ્રાહક & B2B GST માસ્ટર</b>' +
+                        '<button type="button" onclick="window.emCloseModal(\'em_cust_b2b_modal\')" style="background:#fee2e2; color:#dc2626; border:none; padding:5px 10px; border-radius:5px; font-weight:900; cursor:pointer;">✖ બંધ કરો</button>' +
+                    '</div>' +
+                    '<input type="hidden" id="cm_id" value="0">' +
+                    '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">' +
+                        '<div style="grid-column:span 2;"><label style="font-size:11px;font-weight:800;color:#b45309;">🧾 ૧૫-અંક GSTIN (વૈકલ્પિક - B2B બિલ માટે):</label><div style="display:flex;gap:4px;"><input type="text" id="cm_cust_gstin" maxlength="15" placeholder="દા.ત. 24ABCDE1234F1Z5" style="flex:1;padding:7px;border:1.5px solid #d97706;border-radius:5px;font-weight:800;text-transform:uppercase;"><button type="button" onclick="window.emLookupCustomerGstin(\'cm\')" style="background:#b45309;color:white;border:none;padding:7px 12px;border-radius:5px;font-weight:900;cursor:pointer;">🔍 GST સર્ચ</button></div><div id="cm_gst_matches" style="font-size:11px;font-weight:700;color:#92400e;margin-top:4px;"></div></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;">ફર્મ / કંપનીનું નામ:</label><input type="text" id="cm_firm_name" placeholder="દા.ત. પટેલ એન્ટરપ્રાઈઝ" style="width:100%;padding:7px;border:1px solid #94a3b8;border-radius:5px;font-weight:bold;"></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;">ગ્રાહકનું પૂરું નામ *:</label><input type="text" id="cm_name" placeholder="નામ લખો" style="width:100%;padding:7px;border:1.5px solid #0284c7;border-radius:5px;font-weight:bold;"></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;">મોબાઈલ નંબર:</label><input type="text" id="cm_mob" placeholder="10 અંક" style="width:100%;padding:7px;border:1px solid #94a3b8;border-radius:5px;"></div>' +
+                        '<div><label style="font-size:11px;font-weight:800;">ગામ / શહેર:</label><input type="text" id="cm_vil" placeholder="શહેર" style="width:100%;padding:7px;border:1px solid #94a3b8;border-radius:5px;"></div>' +
+                        '<div style="grid-column:span 2;"><label style="font-size:11px;font-weight:800;">પૂરું સરનામું (બિલ પર છાપવા):</label><input type="text" id="cm_cust_addr" placeholder="દુકાન નં, રોડ, શહેર, પિનકોડ" style="width:100%;padding:7px;border:1px solid #94a3b8;border-radius:5px;"></div>' +
+                    '</div>' +
+                    '<div style="text-align:right;margin-top:10px;"><button type="button" onclick="window.emSaveCustB2bModal()" style="background:#0284c7;color:white;border:none;padding:9px 20px;border-radius:6px;font-weight:900;cursor:pointer;">💾 ગ્રાહક & GST વિગત સેવ કરો</button></div>' +
+                '</div>' +
             '</div>';
     }
 
@@ -7637,6 +7747,8 @@ document.addEventListener('submit', function(e) {
         _sh('em_staff_party_pick', showParty && isStaffParty);
         _sh('em_btn_add_cust', showParty && !isVend && !isStaffParty);
         _sh('em_btn_add_vendor', showParty && isVend);
+        _sh('em_b2b_toggle_btn', showParty && !isStaffParty);
+        if (!showParty || isStaffParty) { var b2p = document.getElementById('em_dyn_b2b_gst'); if (b2p) b2p.style.display = 'none'; }
 
         var accInp = document.getElementById('em_acc');
         var accLbl = document.getElementById('em_lbl_party');
@@ -7675,13 +7787,116 @@ document.addEventListener('submit', function(e) {
     window.emAutoFillParty = function(val) {
         if (!val) return;
         var custs = ((_cdState.wsData || {}).masters || {}).customers || [];
-        var c = custs.find(function(x){ return x.name && x.name.toLowerCase() === val.trim().toLowerCase(); });
+        var c = custs.find(function(x){
+            return (x.name && x.name.toLowerCase() === val.trim().toLowerCase()) ||
+                   (x.firm_name && x.firm_name.toLowerCase() === val.trim().toLowerCase());
+        });
         if (c) {
             if (c.mobile && document.getElementById('em_phone')) document.getElementById('em_phone').value = c.mobile;
-            if (c.village && document.getElementById('em_village')) document.getElementById('em_village').value = c.village;
+            if ((c.address || c.village) && document.getElementById('em_village')) document.getElementById('em_village').value = c.village || c.address;
             if (c.mob2 && document.getElementById('em_mob2')) document.getElementById('em_mob2').value = c.mob2;
             if (c.ref_name && document.getElementById('em_refnm')) document.getElementById('em_refnm').value = c.ref_name;
+            if (document.getElementById('em_cust_gstin')) document.getElementById('em_cust_gstin').value = c.gstin || '';
+            if (document.getElementById('em_firm_name')) document.getElementById('em_firm_name').value = c.firm_name || '';
+            if (document.getElementById('em_cust_addr')) document.getElementById('em_cust_addr').value = c.address || c.village || '';
+            if (c.gstin && document.getElementById('em_dyn_b2b_gst')) document.getElementById('em_dyn_b2b_gst').style.display = 'block';
         }
+    };
+    window._dmLastGstMatches = window._dmLastGstMatches || {};
+    window.emToggleB2bGstPanel = function() {
+        var el = document.getElementById('em_dyn_b2b_gst');
+        if (!el) return;
+        el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+    };
+    window.emApplyGstinParty = function(prefix, item) {
+        if (!item) return;
+        var mapIds = {
+            em: { gst: 'em_cust_gstin', firm: 'em_firm_name', name: 'em_acc', addr: 'em_cust_addr', phone: 'em_phone', vil: 'em_village', msg: 'em_gst_matches' },
+            ts: { gst: 'ts_cust_gstin', firm: 'ts_firm_name', name: 'ts_cust', addr: 'ts_cust_addr', phone: 'ts_phone', vil: 'ts_vil', msg: 'ts_gst_matches' },
+            gi: { gst: 'gi_cust_gstin', firm: 'gi_firm_name', name: 'gi_cust_name', addr: 'gi_cust_addr', phone: 'gi_cust_phone', vil: '', msg: 'gi_gst_matches' },
+            cm: { gst: 'cm_cust_gstin', firm: 'cm_firm_name', name: 'cm_name', addr: 'cm_cust_addr', phone: 'cm_mob', vil: 'cm_vil', msg: 'cm_gst_matches' }
+        }[prefix];
+        if (!mapIds) return;
+        if (item.gstin && document.getElementById(mapIds.gst)) document.getElementById(mapIds.gst).value = item.gstin;
+        if ((item.firm_name || item.trade_name) && document.getElementById(mapIds.firm)) document.getElementById(mapIds.firm).value = item.firm_name || item.trade_name;
+        if ((item.name || item.firm_name) && document.getElementById(mapIds.name)) document.getElementById(mapIds.name).value = item.name || item.firm_name;
+        if (item.address && document.getElementById(mapIds.addr)) document.getElementById(mapIds.addr).value = item.address;
+        if (item.mobile && mapIds.phone && document.getElementById(mapIds.phone)) document.getElementById(mapIds.phone).value = item.mobile;
+        if ((item.village || item.address) && mapIds.vil && document.getElementById(mapIds.vil) && !document.getElementById(mapIds.vil).value) document.getElementById(mapIds.vil).value = item.village || item.address;
+    };
+    window.emPickSavedGstFirm = function(prefix, gstinVal) {
+        if (!gstinVal) return;
+        var list = ((_cdState.wsData || {}).masters || {}).gst_firms || ((_cdState.wsData || {}).masters || {}).customers || [];
+        var hit = list.find(function(x){ return String(x.gstin || '').toUpperCase() === String(gstinVal).toUpperCase(); });
+        if (hit) window.emApplyGstinParty(prefix, hit);
+    };
+    window.emPickGstinMatch = function(prefix, idx) {
+        var arr = window._dmLastGstMatches[prefix] || [];
+        if (arr[idx]) {
+            window.emApplyGstinParty(prefix, arr[idx]);
+            var mEl = document.getElementById(prefix === 'em' ? 'em_gst_matches' : (prefix === 'ts' ? 'ts_gst_matches' : (prefix === 'gi' ? 'gi_gst_matches' : 'cm_gst_matches')));
+            if (mEl) mEl.innerHTML = '<span style="color:#15803d;">✅ પસંદ થયું: ' + cdEsc(arr[idx].firm_name || arr[idx].name) + ' (' + cdEsc(arr[idx].gstin) + ')</span>';
+        }
+    };
+    window.emLookupCustomerGstin = async function(prefix) {
+        var idMap = {
+            em: { gst: 'em_cust_gstin', firm: 'em_firm_name', name: 'em_acc', msg: 'em_gst_matches' },
+            ts: { gst: 'ts_cust_gstin', firm: 'ts_firm_name', name: 'ts_cust', msg: 'ts_gst_matches' },
+            gi: { gst: 'gi_cust_gstin', firm: 'gi_firm_name', name: 'gi_cust_name', msg: 'gi_gst_matches' },
+            cm: { gst: 'cm_cust_gstin', firm: 'cm_firm_name', name: 'cm_name', msg: 'cm_gst_matches' }
+        }[prefix];
+        if (!idMap) return;
+        var q = ((document.getElementById(idMap.gst) || {}).value || (document.getElementById(idMap.firm) || {}).value || (document.getElementById(idMap.name) || {}).value || '').trim();
+        var msgEl = document.getElementById(idMap.msg);
+        if (!q) { alert('કૃપા કરીને ૧૫-અંકનો GSTIN અથવા ફર્મનું નામ લખો!'); return; }
+        if (msgEl) msgEl.innerText = '⏳ GSTIN શોધી રહ્યા છીએ...';
+        var r = await fetch(getApiBase() + '/api/excel/gstin-lookup?shop_id=' + encodeURIComponent(getSid()) + '&q=' + encodeURIComponent(q));
+        var d = await r.json();
+        window._dmLastGstMatches[prefix] = d.matches || [];
+        if (d.found && d.matches && d.matches.length === 1) {
+            window.emApplyGstinParty(prefix, d.matches[0]);
+            if (msgEl) msgEl.innerHTML = '<span style="color:#15803d;">' + cdEsc(d.msg || '✅ મળી ગયું!') + '</span>';
+        } else if (d.matches && d.matches.length > 0) {
+            var selHtml = '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;">' + d.matches.map(function(m, idx){
+                return '<button type="button" onclick="window.emPickGstinMatch(\'' + prefix + '\',' + idx + ')" style="background:#fef3c7;border:1.5px solid #d97706;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:800;cursor:pointer;color:#92400e;">✔ ' + cdEsc(m.firm_name || m.name) + ' (' + cdEsc(m.gstin || m.mobile) + ')</button>';
+            }).join('') + '</div>';
+            if (msgEl) msgEl.innerHTML = '<span>' + cdEsc(d.msg || 'મળતી પાર્ટીઓ:') + '</span>' + selHtml;
+        } else {
+            if (d.state && document.getElementById(prefix === 'em' ? 'em_cust_addr' : (prefix === 'ts' ? 'ts_cust_addr' : (prefix === 'gi' ? 'gi_cust_addr' : 'cm_cust_addr')))) {
+                var aEl = document.getElementById(prefix === 'em' ? 'em_cust_addr' : (prefix === 'ts' ? 'ts_cust_addr' : (prefix === 'gi' ? 'gi_cust_addr' : 'cm_cust_addr')));
+                if (aEl && !aEl.value) aEl.value = d.state;
+            }
+            if (msgEl) msgEl.innerHTML = '<span style="color:' + (d.valid_format === false ? '#dc2626' : '#b45309') + ';">' + cdEsc(d.msg || 'માહિતી મળી નથી') + '</span>';
+        }
+    };
+    window.emSaveGstApiSettings = async function() {
+        var payload = {
+            shop_id: getSid(),
+            seller_gstin: (document.getElementById('su_seller_gstin') || {}).value || '',
+            store_address: (document.getElementById('su_store_addr') || {}).value || '',
+            gst_api_provider: (document.getElementById('su_gst_prov') || {}).value || 'NONE',
+            gst_api_key: (document.getElementById('su_gst_key') || {}).value || '',
+            gst_api_url: (document.getElementById('su_gst_url') || {}).value || ''
+        };
+        var r = await fetch(getApiBase() + '/api/excel/gst-api-settings-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var d = await r.json();
+        alert(d.msg || 'સેવ થયું!');
+        await window.renderCashDeskWorkspace('00_SETUP');
+    };
+    window.emUpdateBillBuyerGst = async function(billNo) {
+        var payload = {
+            shop_id: getSid(),
+            bill_no: billNo,
+            cust_gstin: (document.getElementById('gi_cust_gstin') || {}).value || '',
+            firm_name: (document.getElementById('gi_firm_name') || {}).value || '',
+            customer_name: (document.getElementById('gi_cust_name') || {}).value || '',
+            cust_address: (document.getElementById('gi_cust_addr') || {}).value || '',
+            phone: (document.getElementById('gi_cust_phone') || {}).value || ''
+        };
+        var r = await fetch(getApiBase() + '/api/excel/gst-invoice-update-buyer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        var d = await r.json();
+        if (!d.ok) { alert(d.msg || 'એરર!'); return; }
+        await window.emOpenGstBill(billNo);
     };
     window.emPickStockPhone = function(imeiVal) {
         if (!imeiVal) return;
@@ -7732,10 +7947,8 @@ document.addEventListener('submit', function(e) {
     window.emQuickAddMaster = async function(entity) {
         var body = { shop_id: getSid(), entity: entity, action: 'ADD' };
         if (entity === 'CUSTOMER') {
-            var nm = prompt('ગ્રાહકનું પૂરું નામ:'); if (!nm) return;
-            body.name = nm.trim();
-            body.mobile = prompt('મોબાઈલ નંબર (10 અંક):', '') || '';
-            body.village = prompt('ગામ / શહેર:', '') || '';
+            window.emEditCust(0, '', '', '', '', '', '');
+            return;
         } else if (entity === 'VENDOR') {
             var vn = prompt('વેપારી / ડિસ્ટ્રીબ્યુટરનું નામ:'); if (!vn) return;
             body.name = vn.trim();
@@ -7772,12 +7985,43 @@ document.addEventListener('submit', function(e) {
         if (typeof showSpaBannerMsg === 'function') showSpaBannerMsg(d.msg);
         await window.renderCashDeskWorkspace(_cdState.tab);
     };
-    window.emEditCust = async function(id, oldN, oldM, oldV) {
-        var nm = prompt('ગ્રાહકનું નામ સુધારો:', oldN); if (!nm) return;
-        var mob = prompt('મોબાઈલ નંબર:', oldM) || '';
-        var vil = prompt('ગામ / શહેર:', oldV) || '';
-        await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop_id: getSid(), entity: 'CUSTOMER', action: 'EDIT', id: id, name: nm, mobile: mob, village: vil }) });
-        await window.renderCashDeskWorkspace('00_SETUP');
+    window.emEditCust = function(id, oldN, oldM, oldV, oldG, oldFirm, oldAddr) {
+        var m = document.getElementById('em_cust_b2b_modal');
+        if (!m) return;
+        if (document.getElementById('cm_modal_title')) document.getElementById('cm_modal_title').innerText = id > 0 ? '✏️ ગ્રાહક & B2B GST સુધારો' : '👤 નવો ગ્રાહક & B2B GST ઉમેરો';
+        if (document.getElementById('cm_id')) document.getElementById('cm_id').value = String(id || 0);
+        if (document.getElementById('cm_name')) document.getElementById('cm_name').value = oldN || '';
+        if (document.getElementById('cm_mob')) document.getElementById('cm_mob').value = oldM || '';
+        if (document.getElementById('cm_vil')) document.getElementById('cm_vil').value = oldV || '';
+        if (document.getElementById('cm_cust_gstin')) document.getElementById('cm_cust_gstin').value = oldG || '';
+        if (document.getElementById('cm_firm_name')) document.getElementById('cm_firm_name').value = oldFirm || '';
+        if (document.getElementById('cm_cust_addr')) document.getElementById('cm_cust_addr').value = oldAddr || oldV || '';
+        if (document.getElementById('cm_gst_matches')) document.getElementById('cm_gst_matches').innerHTML = '';
+        m.style.display = 'flex';
+    };
+    window.emSaveCustB2bModal = async function() {
+        var id = Number((document.getElementById('cm_id') || {}).value || 0);
+        var nm = ((document.getElementById('cm_name') || {}).value || '').trim();
+        var fm = ((document.getElementById('cm_firm_name') || {}).value || '').trim();
+        if (!nm && !fm) { alert('ગ્રાહકનું નામ અથવા ફર્મનું નામ લખો!'); return; }
+        var body = {
+            shop_id: getSid(),
+            entity: 'CUSTOMER',
+            action: id > 0 ? 'EDIT' : 'ADD',
+            id: id,
+            name: nm || fm,
+            mobile: ((document.getElementById('cm_mob') || {}).value || '').trim(),
+            village: ((document.getElementById('cm_vil') || {}).value || '').trim(),
+            gstin: ((document.getElementById('cm_cust_gstin') || {}).value || '').trim().toUpperCase(),
+            firm_name: fm,
+            address: ((document.getElementById('cm_cust_addr') || {}).value || '').trim()
+        };
+        var r = await fetch(getApiBase() + '/api/excel/master-crud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        var d = await r.json();
+        if (!d.ok) { alert(d.msg || 'એરર!'); return; }
+        window.emCloseModal('em_cust_b2b_modal');
+        if (typeof showSpaBannerMsg === 'function') showSpaBannerMsg(d.msg);
+        await window.renderCashDeskWorkspace(_cdState.tab);
     };
     window.emSetTopMode = function(mode) {
         var m = mode || 'QUICK';
@@ -8095,7 +8339,7 @@ document.addEventListener('submit', function(e) {
 
     window.emResetForm = function() {
         _cdState.editId = 0;
-        ['em_amt','em_acc','em_phone','em_village','em_bill','em_rem','em_salesman','em_imei','em_do_lookup_inp','em_mob2','em_refnm','em_cfnm','em_sp_bbmod','em_cbb_bbmod','em_due_date','em_card_bank'].forEach(function(id){
+        ['em_amt','em_acc','em_phone','em_village','em_bill','em_rem','em_salesman','em_imei','em_do_lookup_inp','em_mob2','em_refnm','em_cfnm','em_sp_bbmod','em_cbb_bbmod','em_due_date','em_card_bank','em_cust_gstin','em_firm_name','em_cust_addr'].forEach(function(id){
             var el = document.getElementById(id); if (el) el.value = '';
         });
         ['em_loan_amt','em_extra_amt','em_emi_amt','em_mop','em_q_mop','em_gift','em_q_gift','em_cfamt','em_sp_cash','em_sp_card','em_sp_on','em_sp_baki','em_sp_bbamt','em_cbb_bbamt','em_jio_bal','em_vi_bal','em_card_cb','em_dep_yest','em_dep_today','em_dep_acc','em_dep_rec','em_dep_prf'].forEach(function(id){
@@ -8215,7 +8459,10 @@ document.addEventListener('submit', function(e) {
             dep_prf: (document.getElementById('em_dep_prf') || {}).value || '0',
             from_galla: (document.getElementById('em_from_g') || {}).value || 'ACC_DCASH',
             to_galla: (document.getElementById('em_to_g') || {}).value || 'BANK_CASH',
-            bb_id: (document.getElementById('em_bb_id') || {}).value || ''
+            bb_id: (document.getElementById('em_bb_id') || {}).value || '',
+            cust_gstin: ((document.getElementById('em_cust_gstin') || {}).value || '').trim().toUpperCase(),
+            firm_name: ((document.getElementById('em_firm_name') || {}).value || '').trim(),
+            cust_address: ((document.getElementById('em_cust_addr') || {}).value || '').trim()
         };
         var r = await fetch(getApiBase() + '/api/excel/entry', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -8272,6 +8519,10 @@ document.addEventListener('submit', function(e) {
             document.getElementById('em_card_type').value = m.card_tx_type || 'SWIPE_JAMA';
             if (typeof window.emOnCardTypeChange === 'function') window.emOnCardTypeChange();
         }
+        if (document.getElementById('em_cust_gstin')) document.getElementById('em_cust_gstin').value = m.cust_gstin || '';
+        if (document.getElementById('em_firm_name')) document.getElementById('em_firm_name').value = m.firm_name || '';
+        if (document.getElementById('em_cust_addr')) document.getElementById('em_cust_addr').value = m.cust_address || '';
+        if (m.cust_gstin && document.getElementById('em_dyn_b2b_gst')) document.getElementById('em_dyn_b2b_gst').style.display = 'block';
         if ((Number(e.mop_amt || 0) > 0 || Number(m.gift || 0) > 0 || Number(m.cf_amt || 0) > 0 || m.mob2 || m.ref_name) && !_cdState.advOpen) {
             window.emToggleAdvPanels();
         }
@@ -8917,6 +9168,9 @@ document.addEventListener('submit', function(e) {
             customer_name: (document.getElementById('ts_cust') || {}).value || 'વોક-ઇન ગ્રાહક',
             phone: (document.getElementById('ts_phone') || {}).value || '',
             village: (document.getElementById('ts_vil') || {}).value || '',
+            cust_gstin: ((document.getElementById('ts_cust_gstin') || {}).value || '').trim().toUpperCase(),
+            firm_name: ((document.getElementById('ts_firm_name') || {}).value || '').trim(),
+            cust_address: ((document.getElementById('ts_cust_addr') || {}).value || '').trim(),
             bill_no: (document.getElementById('ts_bno') || {}).value || '',
             salesman: (document.getElementById('ts_sm') || {}).value || 'કાઉન્ટર',
             pay_mode: (document.getElementById('ts_paymode') || {}).value || 'Cash (Galla)',

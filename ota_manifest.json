@@ -1,14 +1,14 @@
 {
-    "version_id": "18/12/2026.009",
-    "updated_at": "19-12-2026 09:15 AM",
+    "version_id": "21/12/2026.001",
+    "updated_at": "21-12-2026 11:45 AM",
     "updated_by": "જયમીનભાઈ પટેલ (9725721215)",
     "target_mode": "ALL",
     "target_shops": "ALL",
     "silent_mode": true,
-    "update_note": "Devanshi Mansvi Master Modular ERP 18/12/2026.009 - True Card Swipe Return Ledger, Promoter Brand Isolation, Tally Top Workspace & Auto-Updating EXE",
-    "version": "18/12/2026.009",
+    "update_note": "Devanshi Mansvi Master Modular ERP 21/12/2026.001 - Customer B2B GSTIN Search & Auto-Select, CGST/SGST/IGST Invoice (Retail & Franchise), Optional Future GST API Key & Manshvi Quick Pills",
+    "version": "21/12/2026.001",
     "apk_url": "https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_ERP.apk",
     "ios_profile_url": "/Devanshi_iOS_App.mobileconfig",
     "exe_url": "https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_Mansvi_ERP.exe",
-    "release_date": "2026-12-18"
+    "release_date": "2026-12-21"
 }
