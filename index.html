@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="દેવાંશી ERP">
 <script id="erp_cloud_api_router_v2026">
 (function() {
-  window.__DM_CLIENT_VERSION__ = '21/12/2026.002';
+  window.__DM_CLIENT_VERSION__ = '22/12/2026.001';
   window.__APP_DOWNLOAD_URLS__ = {
     apk: 'https://github.com/Jayminpatel1986/devanshi-apps/releases/download/v2026.12.18_MASTER_EXE/Devanshi_ERP.apk',
     sample_apk: '/Devanshi_Sample_ERP.apk',
@@ -913,10 +913,7 @@ async function openSampleStore(shopId, loginInfo) {
         if (erpView) erpView.style.display = 'block';
 
         var targetStoreMode = (loginInfo && (loginInfo.store_mode || (loginInfo.custom_settings && loginInfo.custom_settings.store_mode))) || localStorage.getItem('dm_store_mode_' + sid) || '';
-        var targetHomeTab = (loginInfo && loginInfo.custom_settings && loginInfo.custom_settings.default_home_tab) || '';
-        var landingUrl = (targetHomeTab === 'GATEWAY')
-            ? '/?sheet=GATEWAY'
-            : '/?sheet=CASH_DESK';
+        var landingUrl = '/?sheet=CASH_DESK';
 
         if (typeof navigateSpa === 'function') {
             navigateSpa(landingUrl);
@@ -982,7 +979,7 @@ function goBackUniversalHistory() {
         aux.style.display = 'none';
         var erp = document.getElementById('spa_erp_view');
         if (erp) erp.style.display = 'block';
-        navigateSpa('/?sheet=GATEWAY', '', true);
+        navigateSpa('/?sheet=CASH_DESK', '', true);
         return;
     }
     
@@ -995,10 +992,10 @@ function goBackUniversalHistory() {
         }
     }
     
-    // ૪. જો હિસ્ટ્રી ખાલી હોય તો મુખ્ય ગેટવે ડેશબોર્ડ પર પાછા લાવો
+    // ૪. જો હિસ્ટ્રી ખાલી હોય તો મુખ્ય વન-પેજ ડેશબોર્ડ પર પાછા લાવો
     var cur = window.__LAST_ERP_URL__ || '';
-    if (cur.indexOf('sheet=GATEWAY') === -1 && cur !== '') {
-        navigateSpa('/?sheet=GATEWAY', '', true);
+    if (cur.indexOf('sheet=CASH_DESK') === -1 && cur !== '') {
+        navigateSpa('/?sheet=CASH_DESK', '', true);
     }
     // ⚠️ નિયમ ૨૨૩: ESC કી દબાવતાં ક્યારેય લૉગિન પેજ પર ફેંકવાનું નથી! લૉગ આઉટ ફક્ત લાલ બટન દબાવવાથી જ થશે.
 }
@@ -1467,7 +1464,7 @@ if ('serviceWorker' in navigator) {
 <!-- ૩. અન્ય અસલ પેજ (Register Store, Store Setup, AI Commander, EOD Report, Mobile Scan) -->
 <div id="spa_aux_view" style="display:none; min-height:100vh; background:#0f2043; padding:10px;">
     <div style="max-width:1420px; margin:0 auto 8px auto; display:flex; justify-content:space-between; align-items:center; background:#0b1528; padding:6px 12px; border-radius:6px; border:1px solid #38bdf8;">
-        <span style="color:#fde047; font-weight:800; font-size:13px;">👑 દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર (<span class="live-erp-version">21/12/2026.002</span>)</span>
+        <span style="color:#fde047; font-weight:800; font-size:13px;">👑 દેવાંશી મનસ્વી માસ્ટર સોફ્ટવેર (<span class="live-erp-version">22/12/2026.001</span>)</span>
         <div id="spa_aux_nav_btns" style="display:flex; gap:8px;">
             <button type="button" onclick="if (sessionStorage.getItem('devanshi_session_active') === '1' && !localStorage.getItem('dm_pending_signup')) { navigateSpa(window.__LAST_ERP_URL__ || '/?sheet=GATEWAY'); } else if (!localStorage.getItem('dm_pending_signup')) { logoutToLoginScreen(); }" style="background:#0284c7; color:white; border:none; padding:5px 12px; border-radius:4px; font-weight:800; cursor:pointer; font-size:12px;">⬅️ મુખ્ય ERP ટર્મિનલ પર પાછા જાઓ</button>
             <button type="button" onclick="if (!localStorage.getItem('dm_pending_signup')) logoutToLoginScreen();" style="background:#dc2626; color:white; border:none; padding:5px 12px; border-radius:4px; font-weight:800; cursor:pointer; font-size:12px;">🚪 લૉગિન પેજ</button>
@@ -4729,7 +4726,11 @@ function navigateSpa(urlStr, optMsg, isBack) {
         bodyHtml = '<div id="dm_cash_desk_root" data-view="' + sheet + '" style="padding:8px; max-width:1420px; margin:0 auto;"><div style="text-align:center; padding:30px; color:#0f172a; font-weight:bold;">🔄 દૈનિક કેશ વર્કસ્પેસ અને ઓટો-લેજર લોડ થઈ રહ્યું છે...</div></div>';
     } else if (sheet === 'SMART_TERMINAL') {
         var counters = (!isDev && window.__AUTHENTIC_VIEWS__.COUNTERS_MANSHVI) ? window.__AUTHENTIC_VIEWS__.COUNTERS_MANSHVI : window.__AUTHENTIC_VIEWS__.COUNTERS_DEVANSHI;
-        bodyHtml = counters[mode] || counters['F2'];
+        var retOnePageBanner = '<div style="background:#0f766e;color:#fef08a;padding:7px 12px;border-radius:7px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border:1.5px solid #fde047;">' +
+            '<b style="font-size:12.5px;">⚡ નવું વન-પેજ ડેશબોર્ડ (૧_DAILY_CASH_BOX + AI + ૪ ગલ્લા) ઉપલબ્ધ છે!</b>' +
+            '<button type="button" onclick="navigateSpa(\'/?sheet=CASH_DESK\')" style="background:#eab308;color:#0f172a;border:none;padding:5px 12px;border-radius:5px;font-weight:900;cursor:pointer;">🏠 વન-પેજ ડેશબોર્ડ ખોલો</button>' +
+        '</div>';
+        bodyHtml = retOnePageBanner + (counters[mode] || counters['F2']);
     } else if (sheet === 'UNIVERSAL_SEARCH') {
         var tabKey = (uTab || 'customer').toLowerCase();
         if (window.__AUTHENTIC_VIEWS__.U_TABS && window.__AUTHENTIC_VIEWS__.U_TABS[tabKey]) {
@@ -4914,7 +4915,10 @@ window.addEventListener('DOMContentLoaded', function() {
         return;
     }
 
-    var targetUrl = '/?sheet=' + sheetParam + (modeParam ? ('&mode=' + modeParam) : '');
+    var targetUrl = '/?sheet=' + ((sheetParam && !/^(F[1-9]|F1[0-5])$/i.test(sheetParam)) ? sheetParam : 'CASH_DESK') + (modeParam && sheetParam && sheetParam.toUpperCase() === 'SMART_TERMINAL' ? ('&mode=' + modeParam) : '');
+    if (targetUrl.indexOf('sheet=GATEWAY') !== -1 && (urlParams.get('legacy') || '') !== '1') {
+        targetUrl = '/?sheet=CASH_DESK';
+    }
     navigateSpa(targetUrl);
     if (typeof window.refreshShopLiveStateFromServer === 'function') {
         setTimeout(function() { window.refreshShopLiveStateFromServer(window.__ACTIVE_SHOP_ID__); }, 120);
@@ -6220,7 +6224,7 @@ document.addEventListener('submit', function(e) {
             // Top Excel Header Banner
             '<div style="background:#0b1528; color:white; padding:10px 14px; border-radius:8px; border:2px solid #0284c7; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
                 '<div>' +
-                    '<div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 ' + cdEsc(sTitle) + ' — <span style="color:#38bdf8;">' + modeBadgeTxt + '</span> <span style="background:#16a34a; color:white; font-size:10px; padding:2px 7px; border-radius:10px; margin-left:6px; vertical-align:middle;">🆕 v' + cdEsc(window.__DM_CLIENT_VERSION__ || '21/12/2026.002') + '</span></div>' +
+                    '<div style="font-size:15.5px; font-weight:900; color:#fde047;">👑 ' + cdEsc(sTitle) + ' — <span style="color:#38bdf8;">' + modeBadgeTxt + '</span> <span style="background:#16a34a; color:white; font-size:10px; padding:2px 7px; border-radius:10px; margin-left:6px; vertical-align:middle;">🆕 v' + cdEsc(window.__DM_CLIENT_VERSION__ || '22/12/2026.001') + '</span></div>' +
                     '<div style="font-size:11px; color:#cbd5e1;">ઓનર: <b>' + cdEsc(sOwner) + '</b> | ID: <b>' + cdEsc(sid) + '</b>' + boxBalanceSub + '</div>' +
                 '</div>' +
                 '<div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">' +
@@ -6228,7 +6232,7 @@ document.addEventListener('submit', function(e) {
                     '<input type="date" value="' + cdEsc(_cdState.date) + '" onchange="window.cdChangeDate(this.value)" style="padding:4px 7px; border-radius:4px; border:1px solid #38bdf8; font-weight:bold; font-size:11.5px; width:130px;">' +
                     finHdrBtns +
                     '<button type="button" id="dm_conn_pill" onclick="window.dmFlushOfflineQueue()" style="padding:4px 9px;border-radius:12px;font-size:10.5px;font-weight:900;color:white;border:none;cursor:pointer;background:' + (window.__DM_OFFLINE_MODE__ ? '#b45309' : '#047857') + ';" title="ઓફલાઇન સિંક સ્થિતિ / મેન્યુઅલ સિંક કરો">' + (window.__DM_OFFLINE_MODE__ ? '📡 ઓફલાઇન મોડ' : '☁️ સર્વર લાઈવ') + '</button>' +
-                    (finOk ? '<button type="button" onclick="navigateSpa(\'/?sheet=GATEWAY\')" style="background:#334155; color:white; border:none; padding:5px 10px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer;">🏛️ ગેટવે</button>' : '') +
+                    (finOk ? '<button type="button" onclick="window.cdSwitchTab(\'1_DAILY_CASH_BOX\')" style="background:#0284c7; color:white; border:none; padding:5px 10px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer;">🏠 વન-પેજ ડેશબોર્ડ</button>' : '') +
                     '<button type="button" onclick="if(typeof logoutToLoginScreen===\'function\'){logoutToLoginScreen();}else{localStorage.removeItem(\'dm_active_shop_id\');location.href=\'/?action=login\';}" style="background:#991b1b; color:white; border:none; padding:5px 10px; border-radius:5px; font-weight:800; font-size:11px; cursor:pointer;">🚪 લૉગ આઉટ</button>' +
                 '</div>' +
             '</div>' +
@@ -9001,10 +9005,11 @@ document.addEventListener('submit', function(e) {
             return;
         }
         bar.style.display = 'block';
-        var unsaved = q.filter(function(f){ return !f.saved; });
+        var unsaved = q.filter(function(f){ return !f.saved && !f.is_duplicate; });
+        var dupCnt = q.filter(function(f){ return !f.saved && !!f.is_duplicate; }).length;
         if (saveAllBtn) {
             saveAllBtn.style.display = unsaved.length ? 'inline-block' : 'none';
-            saveAllBtn.innerText = '✅ બધી (' + unsaved.length + ') ફાઇલો સાચી જગ્યાએ સેવ કરો';
+            saveAllBtn.innerText = '✅ બધી નવી (' + unsaved.length + ') ફાઇલો સાચી જગ્યાએ સેવ કરો';
         }
         var dtShort = {
             'PURCHASE_BILL': '📦 બિલ', 'FINANCE_DO': '💳 DO', 'CREDIT_DEBIT_NOTE': '🧾 CN/DN',
@@ -9012,20 +9017,21 @@ document.addEventListener('submit', function(e) {
         };
         var tabs = q.map(function(f, idx) {
             var isAct = (idx === _cdState.aiPurIdx);
+            var isDup = !f.saved && !!f.is_duplicate;
             var itemTot = (f.items || []).reduce(function(a, x){ return a + Math.max(0, Number(x.net_amt || (Number(x.purchase_rate || 0) - Number(x.discount || 0)))); }, 0);
             var dispTot = itemTot > 0 ? itemTot : Number(f.total_amt || f.loan_amt || 0);
-            var stBg = f.saved ? '#dcfce7' : (isAct ? '#5b21b6' : '#ffffff');
-            var stCol = f.saved ? '#166534' : (isAct ? '#ffffff' : '#1e293b');
-            var stBdr = isAct ? '#fde047' : (f.saved ? '#16a34a' : '#8b5cf6');
-            var ico = f.saved ? '✅' : (f.used_gemini ? '⚡' : '⚠️');
-            return '<div style="display:inline-flex;align-items:center;gap:4px;background:' + stBg + ';color:' + stCol + ';border:2px solid ' + stBdr + ';border-radius:6px;padding:4px 7px;font-size:11px;font-weight:800;">' +
-                '<input type="checkbox" ' + (f.confirmed !== false ? 'checked ' : '') + (f.saved ? 'disabled ' : '') + 'onclick="event.stopPropagation();window.emToggleAiQueueConfirm(' + idx + ',this.checked)" title="કન્ફર્મ">' +
+            var stBg = f.saved ? '#dcfce7' : (isAct ? '#5b21b6' : (isDup ? '#fee2e2' : '#ffffff'));
+            var stCol = f.saved ? '#166534' : (isAct ? '#ffffff' : (isDup ? '#991b1b' : '#1e293b'));
+            var stBdr = isAct ? '#fde047' : (f.saved ? '#16a34a' : (isDup ? '#dc2626' : '#8b5cf6'));
+            var ico = f.saved ? '✅' : (isDup ? '⛔ DUP' : (f.used_gemini ? '⚡' : '⚠️'));
+            return '<div title="' + cdEsc(f.duplicate_reason || f.file_name || '') + '" style="display:inline-flex;align-items:center;gap:4px;background:' + stBg + ';color:' + stCol + ';border:2px solid ' + stBdr + ';border-radius:6px;padding:4px 7px;font-size:11px;font-weight:800;">' +
+                '<input type="checkbox" ' + (f.confirmed !== false && !isDup ? 'checked ' : '') + ((f.saved || isDup) ? 'disabled ' : '') + 'onclick="event.stopPropagation();window.emToggleAiQueueConfirm(' + idx + ',this.checked)" title="કન્ફર્મ">' +
                 '<span onclick="window.emSelectAiQueueFile(' + idx + ')" style="cursor:pointer;">' + ico + ' ' + (idx + 1) + '. [' + (dtShort[f.doc_type] || '📄') + '] ' + cdEsc((f.file_name || 'Doc').slice(0, 20)) + ' (' + (f.items || []).length + ' • ' + cdFmt(dispTot) + ')</span>' +
                 (!f.saved ? '<button type="button" onclick="event.stopPropagation();window.emDeleteAiQueueFile(' + idx + ')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;" title="આ ફાઇલ ડિલીટ">🗑️</button>' : '') +
             '</div>';
         }).join('');
         bar.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:5px;">' +
-            '<b style="font-size:11.5px;color:#4c1d95;">📂 અપલોડ કરેલી ફાઇલોની કન્ફર્મેશન ક્યૂ (' + q.length + ' ફાઇલ | ' + unsaved.length + ' સેવ બાકી)</b>' +
+            '<b style="font-size:11.5px;color:#4c1d95;">📂 અપલોડ કરેલી ફાઇલોની કન્ફર્મેશન ક્યૂ (' + q.length + ' ફાઇલ | ' + unsaved.length + ' નવી સેવ બાકી' + (dupCnt ? ' | <span style="color:#dc2626;">⛔ ' + dupCnt + ' ડુપ્લીકેટ અનટિક</span>' : '') + ')</b>' +
             '<span style="font-size:10.5px;color:#5b21b6;font-weight:700;">દરેક ફાઇલ ડાબી બાજુ જોઈને ચેક/એડિટ કરો અને સાચી જગ્યાએ સેવ કરો</span>' +
         '</div><div style="display:flex;flex-wrap:wrap;gap:6px;">' + tabs + '</div>';
     };
@@ -9124,7 +9130,7 @@ document.addEventListener('submit', function(e) {
                 blobUrl: (ix < blobUrls.length) ? blobUrls[ix] : '',
                 paid_now: '0',
                 items: pf.items || [],
-                confirmed: true,
+                confirmed: !pf.is_duplicate,
                 saved: false
             });
         });
